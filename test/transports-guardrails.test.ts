@@ -83,7 +83,39 @@ function makeTempDir(prefix = "grokbot-link-tg-"): string {
 }
 
 function cleanupDir(dir: string): void {
-  fs.rmSync(dir, { recursive: true, force: true });
+  fs.rmSync(dir, {
+    recursive: true,
+    force: true,
+    maxRetries: 5,
+    retryDelay: 50,
+  });
+}
+
+/**
+ * Registers cleanups in LIFO order inside a single `t.after(...)` hook so
+ * resources opened later (SQLite DBs, HTTP servers, file watchers) are always
+ * closed BEFORE removing temporary directories — critical on Windows where
+ * `node:test`'s FIFO `t.after` ordering would otherwise unlink open files
+ * (`EBUSY` / `EPERM`).
+ */
+function createLifoCleanup(t: {
+  after: (fn: () => void | Promise<void>) => void;
+}): (fn: () => void | Promise<void>) => void {
+  const callbacks: Array<() => void | Promise<void>> = [];
+  t.after(async () => {
+    let firstError: unknown;
+    for (let i = callbacks.length - 1; i >= 0; i -= 1) {
+      try {
+        await callbacks[i]!();
+      } catch (err) {
+        if (firstError === undefined) firstError = err;
+      }
+    }
+    if (firstError !== undefined) throw firstError;
+  });
+  return (fn) => {
+    callbacks.push(fn);
+  };
 }
 
 interface CapturedRequest {
@@ -169,14 +201,15 @@ function makeUsageSnapshot(overrides: Partial<UsageSnapshot> = {}): UsageSnapsho
 
 describe("L1WebhookTransport (l1-webhook.ts)", () => {
   it("sends exact Authorization: Bearer crsr_... header (no HMAC) and loads config.ts webhooks.json", async (t) => {
+    const defer = createLifoCleanup(t);
     const tmp = makeTempDir();
-    t.after(() => cleanupDir(tmp));
+    defer(() => cleanupDir(tmp));
 
     const mock = await startMockHttpServer((_req, _raw, res) => {
       res.writeHead(200, { "content-type": "application/json" });
       res.end(JSON.stringify({ runUuid: "remote-uuid-001" }));
     });
-    t.after(() => mock.close());
+    defer(() => mock.close());
 
     const webhooksFile = path.join(tmp, "webhooks.json");
     const dropboxDir = path.join(tmp, "dropbox");
@@ -202,7 +235,7 @@ describe("L1WebhookTransport (l1-webhook.ts)", () => {
       dropboxDir,
       allowLocalWebhooks: true,
     });
-    t.after(() => transport.close());
+    defer(() => transport.close());
 
     const loaded = transport.loadAliases();
     assert.ok(loaded["x-scout"], "should load aliases saved in config.ts WebhookStoreFile format");
@@ -236,8 +269,9 @@ describe("L1WebhookTransport (l1-webhook.ts)", () => {
   });
 
   it("transitions immediately to failed on HTTP 401, 429, 500, 302 redirect, and network error (kinopeee #18 fix)", async (t) => {
+    const defer = createLifoCleanup(t);
     const tmp = makeTempDir();
-    t.after(() => cleanupDir(tmp));
+    defer(() => cleanupDir(tmp));
 
     let mode: "401" | "429" | "500" | "302" = "401";
     const mock = await startMockHttpServer((_req, _raw, res) => {
@@ -255,7 +289,7 @@ describe("L1WebhookTransport (l1-webhook.ts)", () => {
         res.end();
       }
     });
-    t.after(() => mock.close());
+    defer(() => mock.close());
 
     const transport = new L1WebhookTransport({
       dropboxDir: path.join(tmp, "dropbox"),
@@ -275,7 +309,7 @@ describe("L1WebhookTransport (l1-webhook.ts)", () => {
         },
       },
     });
-    t.after(() => transport.close());
+    defer(() => transport.close());
 
     // 401 Unauthorized -> immediate failed + Bearer crsr_ hint
     mode = "401";
@@ -371,8 +405,9 @@ describe("L1WebhookTransport (l1-webhook.ts)", () => {
   });
 
   it("achieves Local Dropbox .done sentinel Early-ACK immunity and >8,000-char untruncated delivery", async (t) => {
+    const defer = createLifoCleanup(t);
     const tmp = makeTempDir();
-    t.after(() => cleanupDir(tmp));
+    defer(() => cleanupDir(tmp));
 
     const dropboxDir = path.join(tmp, "dropbox");
 
@@ -386,7 +421,7 @@ describe("L1WebhookTransport (l1-webhook.ts)", () => {
         }),
       );
     });
-    t.after(() => mock.close());
+    defer(() => mock.close());
 
     const transport = new L1WebhookTransport({
       dropboxDir,
@@ -401,7 +436,7 @@ describe("L1WebhookTransport (l1-webhook.ts)", () => {
         },
       },
     });
-    t.after(() => transport.close());
+    defer(() => transport.close());
 
     const runId = "run_dropbox_large_01";
     let settled = false;
@@ -505,14 +540,15 @@ describe("L1WebhookTransport (l1-webhook.ts)", () => {
   });
 
   it("rejects tampered Dropbox artifact SHA-256 and enforces callback size/replay/run-binding limits", async (t) => {
+    const defer = createLifoCleanup(t);
     const tmp = makeTempDir();
-    t.after(() => cleanupDir(tmp));
+    defer(() => cleanupDir(tmp));
 
     const transport = new L1WebhookTransport({
       dropboxDir: path.join(tmp, "dropbox"),
       allowLocalWebhooks: true,
     });
-    t.after(() => transport.close());
+    defer(() => transport.close());
 
     // Tampered SHA-256 check
     const runDir = transport.ensureDropboxRunDir("run_bad_sha");
@@ -570,8 +606,9 @@ describe("L1WebhookTransport (l1-webhook.ts)", () => {
   });
 
   it("cleans up Dropbox watcher cleanly when local callback wins the Dropbox+callback race", async (t) => {
+    const defer = createLifoCleanup(t);
     const tmp = makeTempDir();
-    t.after(() => cleanupDir(tmp));
+    defer(() => cleanupDir(tmp));
 
     let capturedCallbackUrl = "";
     const mock = await startMockHttpServer((req, _raw, res) => {
@@ -579,7 +616,7 @@ describe("L1WebhookTransport (l1-webhook.ts)", () => {
       res.writeHead(200, { "content-type": "application/json" });
       res.end(JSON.stringify({ runUuid: "remote-race-01" }));
     });
-    t.after(() => mock.close());
+    defer(() => mock.close());
 
     const transport = new L1WebhookTransport({
       dropboxDir: path.join(tmp, "dropbox"),
@@ -595,7 +632,7 @@ describe("L1WebhookTransport (l1-webhook.ts)", () => {
         },
       },
     });
-    t.after(() => transport.close());
+    defer(() => transport.close());
 
     const dispatchPromise = transport.dispatch({
       runId: "run_cb_race_01",
@@ -1311,8 +1348,9 @@ describe("JSON Schema Validator & Repair Prompt (schema-validate.ts)", () => {
 describe("L2ConnectorHub Fenced Leases & 409 Conflicts (l2-connector-hub.ts)", () => {
   for (const storageMode of ["memory", "sqlite"] as const) {
     it(`[${storageMode}] fences stale lease_generation with 409 hub/stale-lease after expiry and re-claim`, (t) => {
+      const defer = createLifoCleanup(t);
       const tmp = makeTempDir(`grokbot-link-l2-${storageMode}-`);
-      t.after(() => cleanupDir(tmp));
+      defer(() => cleanupDir(tmp));
 
       let nowMs = 1_760_000_000_000;
       const hub = new L2ConnectorHub({
@@ -1324,7 +1362,7 @@ describe("L2ConnectorHub Fenced Leases & 409 Conflicts (l2-connector-hub.ts)", (
         maxAttempts: 3,
         clock: () => nowMs,
       });
-      t.after(() => hub.close());
+      defer(() => hub.close());
 
       // Enqueue task
       const enqueued = hub.enqueueTask({
@@ -1471,6 +1509,7 @@ describe("L2ConnectorHub Fenced Leases & 409 Conflicts (l2-connector-hub.ts)", (
   }
 
   it("enforces HTTP 409 on /hub/mcp stale lease_generation, OAuth 2.1 PKCE S256, flat reverse tools, and cooperative cancellation", async (t) => {
+    const defer = createLifoCleanup(t);
     let nowMs = 1_760_100_000_000;
     const hub = new L2ConnectorHub({
       enabled: true,
@@ -1479,7 +1518,7 @@ describe("L2ConnectorHub Fenced Leases & 409 Conflicts (l2-connector-hub.ts)", (
       allowLoopbackRedirects: true,
       clock: () => nowMs,
     });
-    t.after(() => hub.close());
+    defer(() => hub.close());
 
     // Verify all 3 reverse tools are strictly flat and contain zero shell tools
     assert.deepEqual(
@@ -1548,7 +1587,7 @@ describe("L2ConnectorHub Fenced Leases & 409 Conflicts (l2-connector-hub.ts)", (
       server.once("error", reject);
       server.listen(0, "127.0.0.1", () => resolve());
     });
-    t.after(
+    defer(
       () =>
         new Promise<void>((resolve, reject) => {
           server.close((err) => (err ? reject(err) : resolve()));
