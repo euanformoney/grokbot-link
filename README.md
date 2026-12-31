@@ -1,5 +1,7 @@
 <div align="center">
 
+**English** · [简体中文](README.zh-CN.md)
+
 # grokbot-link — Grok Bot MCP Server, CLI & Local Control Plane
 
 **grokbot-link** is an open-source (Apache-2.0), zero-dependency **Grok Bot MCP server**, **Grok Bot CLI**, and local **Grok Bot API** control plane built for the Model Context Protocol (MCP). It connects **Google Antigravity**, **Claude Code**, **OpenAI Codex**, **Cursor**, and **VS Code** to Grok Bot via an L0–L5 multi-transport auto-router with **`23` client MCP tools** (+ `3` reverse hub tools & `4` `grokbot://` resources), **`0ms` local `.blob`/`.kblob` reads**, dual-mode **X (Twitter) search**, **`0` open debug ports**, **`0` app restarts**, **`0` window focus steals**, **`0` runtime npm deps**, and **`90` zero-dependency automated tests**.
@@ -301,6 +303,7 @@ Yes — safety is enforced in code and verified by automated security tests (`te
 
 ## Documentation, Plugins, Skills & License
 
+- **Languages:** **English** · [简体中文 (`README.zh-CN.md`)](./README.zh-CN.md)
 - **Client Plugins & Skills:** [Antigravity Skill](./plugins/antigravity/SKILL.md) · [Claude Code Plugin](./plugins/claude-code) · [OpenAI Codex Plugin](./plugins/codex) · [Cursor MCP Config](./plugins/cursor/mcp.json)
 - **Technical Reference & Guides:** [`docs/ARCHITECTURE.md`](./docs/ARCHITECTURE.md) · [`docs/API.md`](./docs/API.md) · [`docs/CLI.md`](./docs/CLI.md) · [`docs/WEBHOOKS.md`](./docs/WEBHOOKS.md) · [`docs/SECURITY.md`](./docs/SECURITY.md) · [`docs/MIGRATION.md`](./docs/MIGRATION.md)
 - **AI Discovery:** [`llms.txt`](./llms.txt) · [`llms-install.md`](./llms-install.md) · [`server.json`](./server.json)
