@@ -1,6 +1,11 @@
 # Installing `grokbot-link` (AI Agent Playbook)
 
-You are helping the user install and verify **`grokbot-link`** — the open-source (Apache-2.0), zero-dependency CLI and Model Context Protocol (MCP) control plane for **Grok Bot** (`https://github.com/euanformoney/grokbot-link`).
+You are helping the user install and verify **`grokbot-link`** — the open-source (Apache-2.0), zero-dependency **Grok Bot MCP server**, **Grok Bot CLI**, and local **Grok Bot API** control plane (`23` client MCP tools, `3` reverse hub tools, `4` `grokbot://` resources, `0` runtime npm dependencies, `90` zero-dep automated tests).
+
+- **Canonical Repository:** https://github.com/euanformoney/grokbot-link
+- **Machine-Readable Index (`llms.txt`):** https://raw.githubusercontent.com/euanformoney/grokbot-link/main/llms.txt
+- **Webhook Guide (`Bearer crsr_` anti-401):** https://raw.githubusercontent.com/euanformoney/grokbot-link/main/docs/WEBHOOKS.md
+- **Security Model:** https://raw.githubusercontent.com/euanformoney/grokbot-link/main/docs/SECURITY.md
 
 Follow these steps in exact order. Tell the user briefly what you are doing at each step. Never steal window focus, never restart `Grok Bot.app`, and never read `sand-secrets.json` or any credential files.
 
@@ -8,7 +13,7 @@ Follow these steps in exact order. Tell the user briefly what you are doing at e
 
 ## Step 1: Verify Runtime Prerequisites
 
-1. Check Node.js version (`node -v`). **`grokbot-link` requires Node.js `>=22.13.0`** (uses built-in `node:sqlite`, `node:crypto`, `node:http`, and zero external runtime dependencies).
+1. Check Node.js version (`node -v`). **`grokbot-link` requires Node.js `>=22.13.0`** (uses built-in `node:sqlite`, `node:crypto`, `node:http`, and `0` external runtime dependencies).
    - If Node is older than `22.13.0`, ask the user to upgrade Node.js (e.g., `nvm install 22` or https://nodejs.org) before proceeding.
 2. Confirm Grok Bot is installed locally (optional if the user only plans to use L1 cloud webhooks or L3 `XAI_API_KEY` search):
    - **macOS:** `~/Library/Application Support/Grok Bot/sand-client-persistence`
@@ -39,7 +44,7 @@ Choose the section matching the client you are running inside. **Before editing 
 
 ### Option A: Automated Client Registration (Recommended)
 
-`grokbot-link` includes a built-in config installer that safely merges entries:
+`grokbot-link` includes a built-in config installer that safely merges entries and mints a `0600` local token at `~/.grokbot-link/cli-token.txt` (storing only `scrypt` hashes in `~/.grokbot-link/api-tokens.json`):
 
 ```bash
 npx -y grokbot-link init --client antigravity   # or: claude | codex | cursor
@@ -87,7 +92,7 @@ npx -y grokbot-link init --client antigravity   # or: claude | codex | cursor
   ```
 
 - **Streamable HTTP Transport (Optional Persistent Control Plane):**
-  Start the local daemon once (`grokbot-link serve` — binds strictly to `127.0.0.1:17840` with `0600` `~/.grokbot-link/api-endpoint.json` and `scrypt` scoped Bearer tokens), then point Streamable HTTP MCP clients to:
+  Start the local daemon once (`grokbot-link serve` — binds strictly to `127.0.0.1:17840` with `0600` `~/.grokbot-link/api-endpoint.json` and `scrypt` scoped Bearer tokens in `api-tokens.json`; read your client token from `0600` `~/.grokbot-link/cli-token.txt` or `GROKBOT_LINK_TOKEN`), then point Streamable HTTP MCP clients to:
   ```text
   http://127.0.0.1:17840/mcp
   ```
@@ -107,7 +112,7 @@ L0 gives instant `0ms` read access (bots, transcripts, routines, weekly usage, H
      --key "crsr_<key>" \
      --bot "<Bot Name>"
    ```
-4. For untruncated replies (`>4,000` chars) and immunity to Early-ACK bubbles, give the user the copy-paste Routine Dropbox instructions from `docs/WEBHOOKS.md` (writes atomically to `~/.grokbot-link/dropbox/runs/<runId>/output.json` + `.done`).
+4. For untruncated replies (`>4,000` chars) and immunity to Early-ACK bubbles, give the user the copy-paste Routine Dropbox instructions from https://raw.githubusercontent.com/euanformoney/grokbot-link/main/docs/WEBHOOKS.md (writes atomically to `~/.grokbot-link/dropbox/runs/<runId>/output.json` + `.done`).
 
 ---
 
@@ -121,7 +126,7 @@ If the user has an xAI API key and wants 2–5 second structured X search withou
 
 ## Step 6: Optional — Install the Agent Skill
 
-For Google Antigravity, Claude Code, or Codex, copy or link `plugins/antigravity/SKILL.md` into the user's skills directory (for example `~/.gemini/config/skills/grokbot-link/SKILL.md` or `~/.agents/skills/grokbot-link/SKILL.md`).
+For Google Antigravity, Claude Code, or Codex, install the skill from https://raw.githubusercontent.com/euanformoney/grokbot-link/main/plugins/antigravity/SKILL.md into the user's skills directory (for example `~/.gemini/config/skills/grokbot-link/SKILL.md` or `~/.agents/skills/grokbot-link/SKILL.md`). Ready-made plugin bundles are also included under `plugins/claude-code`, `plugins/codex`, and `plugins/cursor`.
 
 ---
 

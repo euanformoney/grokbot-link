@@ -52,11 +52,18 @@
       "license": "Apache-2.0",
       "nodeEngine": ">=22.13.0",
       "runtimeDependencies": 0,
+      "clientToolsCount": 23,
+      "reverseHubToolsCount": 3,
+      "resourcesCount": 4,
+      "testsCount": 90,
       "transports": ["stdio", "streamable-http"],
+      "llmsTxt": "https://raw.githubusercontent.com/euanformoney/grokbot-link/main/llms.txt",
+      "llmsInstall": "https://raw.githubusercontent.com/euanformoney/grokbot-link/main/llms-install.md",
       "keywords": [
         "grokbot",
         "grok-bot",
         "grok-bot-mcp",
+        "mcp",
         "mcp-server",
         "model-context-protocol",
         "claude-code",
@@ -65,7 +72,14 @@
         "antigravity",
         "xai",
         "x-search",
-        "ai-agents"
+        "ai-agents",
+        "cli",
+        "typescript",
+        "zero-dependency",
+        "grok",
+        "agent-orchestration",
+        "openai-compatible",
+        "webhook"
       ]
     }
   }
