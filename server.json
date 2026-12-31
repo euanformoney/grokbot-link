@@ -1,0 +1,72 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.euanformoney/grokbot-link",
+  "title": "grokbot-link",
+  "description": "Zero-focus CLI & MCP control plane for Grok Bot: 0ms reads, X search, SSE runs & quota guard.",
+  "repository": {
+    "url": "https://github.com/euanformoney/grokbot-link",
+    "source": "github"
+  },
+  "version": "0.1.0",
+  "websiteUrl": "https://github.com/euanformoney/grokbot-link",
+  "packages": [
+    {
+      "registryType": "npm",
+      "registryBaseUrl": "https://registry.npmjs.org",
+      "identifier": "grokbot-link",
+      "version": "0.1.0",
+      "runtimeHint": "npx",
+      "packageArguments": [
+        {
+          "type": "positional",
+          "value": "mcp"
+        }
+      ],
+      "transport": {
+        "type": "stdio"
+      },
+      "environmentVariables": [
+        {
+          "name": "XAI_API_KEY",
+          "description": "Optional xAI API key to enable 2-5s direct L3 x_search without spending Grok Bot weekly quota.",
+          "isRequired": false,
+          "isSecret": true
+        },
+        {
+          "name": "GROKBOT_DROPBOX_DIR",
+          "description": "Optional directory override for atomic local-exec-daemon Dropbox artifacts (defaults to ~/.grokbot-link/dropbox).",
+          "isRequired": false,
+          "isSecret": false
+        },
+        {
+          "name": "GROKBOT_LINK_HOME",
+          "description": "Optional home directory for SQLite run ledger, 3-scope memory, tokens, and webhook aliases (defaults to ~/.grokbot-link).",
+          "isRequired": false,
+          "isSecret": false
+        }
+      ]
+    }
+  ],
+  "_meta": {
+    "io.modelcontextprotocol.registry/publisher-provided": {
+      "license": "Apache-2.0",
+      "nodeEngine": ">=22.13.0",
+      "runtimeDependencies": 0,
+      "transports": ["stdio", "streamable-http"],
+      "keywords": [
+        "grokbot",
+        "grok-bot",
+        "grok-bot-mcp",
+        "mcp-server",
+        "model-context-protocol",
+        "claude-code",
+        "codex",
+        "cursor",
+        "antigravity",
+        "xai",
+        "x-search",
+        "ai-agents"
+      ]
+    }
+  }
+}

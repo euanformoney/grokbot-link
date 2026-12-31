@@ -1,0 +1,245 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*.*.*"
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Run release validation and npm publish --dry-run without publishing"
+        type: boolean
+        required: true
+        default: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  verify:
+    name: Verify Release Candidate
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+
+      - name: Verify release tag, Apache-2.0 metadata, and zero runtime dependencies
+        shell: bash
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          REF_NAME: ${{ github.ref_name }}
+        run: |
+          node --input-type=module -e '
+            import fs from "node:fs";
+            const pkg = JSON.parse(fs.readFileSync("package.json", "utf8"));
+
+            if (pkg.name !== "grokbot-link") {
+              throw new Error(`Unexpected package name: ${pkg.name}`);
+            }
+            if (pkg.license !== "Apache-2.0") {
+              throw new Error(`Expected Apache-2.0 license, got "${pkg.license}"`);
+            }
+            const repoUrl = typeof pkg.repository === "string" ? pkg.repository : pkg.repository?.url ?? "";
+            if (!repoUrl.includes("euanformoney/grokbot-link")) {
+              throw new Error(`Repository URL must point to euanformoney/grokbot-link, got "${repoUrl}"`);
+            }
+            const runtimeDeps = Object.keys(pkg.dependencies ?? {});
+            const optionalDeps = Object.keys(pkg.optionalDependencies ?? {});
+            if (runtimeDeps.length > 0 || optionalDeps.length > 0) {
+              throw new Error(
+                `Zero-runtime-deps violation: dependencies=${JSON.stringify(runtimeDeps)}, optionalDependencies=${JSON.stringify(optionalDeps)}`
+              );
+            }
+            if (!fs.existsSync("LICENSE") || !fs.readFileSync("LICENSE", "utf8").includes("Apache License")) {
+              throw new Error("Missing or invalid Apache-2.0 LICENSE file");
+            }
+            if (!fs.existsSync("NOTICE")) {
+              throw new Error("Missing Apache-2.0 NOTICE file");
+            }
+            if (process.env.EVENT_NAME === "push") {
+              const expectedTag = `v${pkg.version}`;
+              if (process.env.REF_NAME !== expectedTag) {
+                throw new Error(
+                  `Git tag "${process.env.REF_NAME}" does not match package.json version "${pkg.version}" (expected "${expectedTag}")`
+                );
+              }
+            }
+            if (fs.existsSync("server.json")) {
+              const server = JSON.parse(fs.readFileSync("server.json", "utf8"));
+              if (server.version && server.version !== pkg.version) {
+                throw new Error(`server.json version "${server.version}" does not match package.json version "${pkg.version}"`);
+              }
+            }
+            console.log(`Release candidate verified: ${pkg.name}@${pkg.version} (Apache-2.0, 0 runtime deps).`);
+          '
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Build
+        run: npm run build
+
+      - name: Run test suite
+        run: npm test
+
+  publish:
+    name: Publish to npm (with provenance) & GitHub Release
+    needs: verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    # Optional: uncomment to require manual GitHub Environment approval before publishing.
+    # environment: release
+    permissions:
+      contents: write
+      id-token: write
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup Node.js 22 for npm registry
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          registry-url: "https://registry.npmjs.org"
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Typecheck & build package
+        run: |
+          npm run typecheck
+          npm run build
+
+      - name: Pack release tarball and SHA-256 checksums
+        id: pack
+        shell: bash
+        run: |
+          ARTIFACT_DIR="${RUNNER_TEMP}/release-artifacts"
+          mkdir -p "$ARTIFACT_DIR"
+
+          VERSION=$(node --input-type=module -e '
+            import fs from "node:fs";
+            process.stdout.write(JSON.parse(fs.readFileSync("package.json", "utf8")).version);
+          ')
+          TAG="v${VERSION}"
+          if [[ "$VERSION" == *-* ]]; then
+            DIST_TAG="next"
+            IS_PRERELEASE="true"
+          else
+            DIST_TAG="latest"
+            IS_PRERELEASE="false"
+          fi
+
+          TARBALL_NAME=$(npm pack --silent --pack-destination "$ARTIFACT_DIR" | tail -n 1)
+          (cd "$ARTIFACT_DIR" && sha256sum "$TARBALL_NAME" > SHA256SUMS.txt)
+
+          {
+            echo "artifact_dir=$ARTIFACT_DIR"
+            echo "version=$VERSION"
+            echo "tag=$TAG"
+            echo "dist_tag=$DIST_TAG"
+            echo "is_prerelease=$IS_PRERELEASE"
+            echo "tarball_path=${ARTIFACT_DIR}/${TARBALL_NAME}"
+            echo "checksum_path=${ARTIFACT_DIR}/SHA256SUMS.txt"
+          } >> "$GITHUB_OUTPUT"
+
+          echo "Packed ${TARBALL_NAME} (version=${VERSION}, dist-tag=${DIST_TAG}, prerelease=${IS_PRERELEASE})"
+          cat "${ARTIFACT_DIR}/SHA256SUMS.txt"
+
+      - name: Publish to npm (dry run)
+        if: github.event_name == 'workflow_dispatch' && inputs.dry_run == true
+        shell: bash
+        env:
+          DIST_TAG: ${{ steps.pack.outputs.dist_tag }}
+        run: |
+          npm publish --dry-run --access public --tag "$DIST_TAG"
+
+      - name: Publish to npm with Sigstore provenance
+        if: github.event_name == 'push' || inputs.dry_run == false
+        shell: bash
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+          DIST_TAG: ${{ steps.pack.outputs.dist_tag }}
+        run: |
+          if [ -z "$NODE_AUTH_TOKEN" ]; then
+            echo "::error::NPM_TOKEN secret is not configured. Add an npm automation or granular access token as secrets.NPM_TOKEN."
+            exit 1
+          fi
+          npm publish --provenance --access public --tag "$DIST_TAG"
+
+      - name: Create GitHub Release
+        if: github.event_name == 'push'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          ARTIFACT_DIR: ${{ steps.pack.outputs.artifact_dir }}
+          TAG: ${{ steps.pack.outputs.tag }}
+          VERSION: ${{ steps.pack.outputs.version }}
+          TARBALL_PATH: ${{ steps.pack.outputs.tarball_path }}
+          CHECKSUM_PATH: ${{ steps.pack.outputs.checksum_path }}
+          IS_PRERELEASE: ${{ steps.pack.outputs.is_prerelease }}
+        run: |
+          NOTES_FILE="${ARTIFACT_DIR}/release-notes.md"
+          NOTES_FILE="$NOTES_FILE" node --input-type=module -e '
+            import fs from "node:fs";
+            const version = process.env.VERSION;
+            let section = "";
+            if (fs.existsSync("CHANGELOG.md")) {
+              const lines = fs.readFileSync("CHANGELOG.md", "utf8").split(/\r?\n/);
+              const escaped = version.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+              const headingRe = new RegExp(`^##\\s+\\[?v?${escaped}\\]?(?:\\s|$|\\()`);
+              const start = lines.findIndex((line) => headingRe.test(line));
+              if (start !== -1) {
+                const nextHeading = lines.findIndex((line, idx) => idx > start && /^##\s+/.test(line));
+                const end = nextHeading === -1 ? lines.length : nextHeading;
+                section = lines.slice(start + 1, end).join("\n").trim();
+              }
+            }
+            const lines = [
+              section || `Release \`grokbot-link@${version}\`.`,
+              "",
+              "### Install",
+              "```bash",
+              `npx -y grokbot-link@${version} doctor`,
+              "```",
+              "",
+              "### Verification",
+              "- Published to npm with Sigstore provenance (`--provenance`).",
+              "- SHA-256 checksums attached in `SHA256SUMS.txt`."
+            ];
+            fs.writeFileSync(process.env.NOTES_FILE, lines.join("\n") + "\n", "utf8");
+          '
+
+          RELEASE_ARGS=(
+            "$TAG"
+            "$TARBALL_PATH"
+            "$CHECKSUM_PATH"
+            "--title" "grokbot-link $TAG"
+            "--notes-file" "$NOTES_FILE"
+            "--generate-notes"
+            "--verify-tag"
+          )
+          if [ "$IS_PRERELEASE" = "true" ]; then
+            RELEASE_ARGS+=("--prerelease")
+          fi
+
+          gh release create "${RELEASE_ARGS[@]}"

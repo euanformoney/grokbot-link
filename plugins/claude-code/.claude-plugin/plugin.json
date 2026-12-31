@@ -1,0 +1,29 @@
+{
+  "name": "grokbot-link",
+  "version": "0.1.0",
+  "description": "Zero-dependency, zero-focus-stealing CLI and MCP control plane for Grok Bot — 0ms local persistence reads, official Bearer crsr_ Routine Webhooks, zero-polling baton SSE wakeup, dual-mode X (Twitter) search, weekly Quota Guard, 3-scope Markdown memory, and prompt-injection quarantine.",
+  "author": {
+    "name": "euanformoney",
+    "url": "https://github.com/euanformoney"
+  },
+  "homepage": "https://github.com/euanformoney/grokbot-link#readme",
+  "repository": "https://github.com/euanformoney/grokbot-link",
+  "license": "Apache-2.0",
+  "keywords": [
+    "grokbot",
+    "grok-bot",
+    "grok-bot-mcp",
+    "grokbot-link",
+    "mcp",
+    "mcp-server",
+    "model-context-protocol",
+    "claude-code",
+    "xai",
+    "x-search",
+    "twitter-search",
+    "sse",
+    "control-plane",
+    "ai-agents",
+    "zero-dependency"
+  ]
+}

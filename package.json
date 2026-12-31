@@ -1,0 +1,70 @@
+{
+  "name": "grokbot-link",
+  "version": "0.1.0",
+  "description": "Zero-dependency, zero-focus-stealing CLI and MCP control plane for Grok Bot — durable SQLite runs, zero-polling SSE wakeup, dual-mode X search, weekly quota guard, and 3-scope Markdown memory.",
+  "type": "module",
+  "license": "Apache-2.0",
+  "author": "euanformoney",
+  "homepage": "https://github.com/euanformoney/grokbot-link#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/euanformoney/grokbot-link.git"
+  },
+  "bugs": {
+    "url": "https://github.com/euanformoney/grokbot-link/issues"
+  },
+  "bin": {
+    "grokbot-link": "./bin/cli.js",
+    "gblink": "./bin/cli.js"
+  },
+  "files": [
+    "bin",
+    "dist",
+    "assets",
+    "docs",
+    "plugins",
+    "README.md",
+    "LICENSE",
+    "NOTICE",
+    "CHANGELOG.md",
+    "llms.txt",
+    "llms-install.md",
+    "server.json"
+  ],
+  "engines": {
+    "node": ">=22.13.0"
+  },
+  "keywords": [
+    "grokbot",
+    "grok-bot",
+    "grok-bot-mcp",
+    "grokbot-mcp",
+    "grokbot-cli",
+    "mcp",
+    "mcp-server",
+    "model-context-protocol",
+    "xai",
+    "grok",
+    "x-search",
+    "twitter-search",
+    "antigravity",
+    "claude-code",
+    "codex",
+    "cursor",
+    "ai-agents",
+    "control-plane",
+    "sse",
+    "zero-dependency"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "node --experimental-strip-types --test \"test/**/*.test.ts\"",
+    "clean": "rm -rf dist"
+  },
+  "dependencies": {},
+  "devDependencies": {
+    "@types/node": "^22.13.0",
+    "typescript": "^5.8.0"
+  }
+}

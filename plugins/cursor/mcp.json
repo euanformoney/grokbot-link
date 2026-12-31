@@ -1,0 +1,21 @@
+{
+  "mcpServers": {
+    "grokbot-link": {
+      "type": "stdio",
+      "command": "npx",
+      "args": [
+        "-y",
+        "grokbot-link",
+        "mcp"
+      ]
+    },
+    "grokbot-link-http": {
+      "disabled": true,
+      "type": "http",
+      "url": "http://127.0.0.1:17840/mcp",
+      "headers": {
+        "Authorization": "Bearer ${env:GROKBOT_LINK_TOKEN}"
+      }
+    }
+  }
+}

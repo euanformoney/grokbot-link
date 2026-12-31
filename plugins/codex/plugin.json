@@ -1,0 +1,64 @@
+{
+  "name": "grokbot-link",
+  "displayName": "Grok Bot Link",
+  "version": "0.1.0",
+  "description": "Zero-dependency, zero-focus-stealing CLI and MCP control plane for Grok Bot — 0ms local .kblob reads, official Bearer crsr_ Routine Webhooks, zero-polling baton SSE wakeup, dual-mode X (Twitter) search, weekly Quota Guard, 3-scope Markdown memory, and prompt-injection quarantine.",
+  "license": "Apache-2.0",
+  "author": {
+    "name": "euanformoney",
+    "url": "https://github.com/euanformoney"
+  },
+  "homepage": "https://github.com/euanformoney/grokbot-link#readme",
+  "repository": "https://github.com/euanformoney/grokbot-link",
+  "keywords": [
+    "grokbot",
+    "grok-bot",
+    "grok-bot-mcp",
+    "grokbot-link",
+    "mcp",
+    "mcp-server",
+    "model-context-protocol",
+    "codex",
+    "openai-codex",
+    "cursor",
+    "xai",
+    "x-search",
+    "twitter-search",
+    "sse",
+    "control-plane",
+    "ai-agents",
+    "zero-dependency"
+  ],
+  "skills": "./skills/",
+  "mcpServers": {
+    "grokbot-link": {
+      "type": "stdio",
+      "command": "npx",
+      "args": [
+        "-y",
+        "grokbot-link",
+        "mcp"
+      ],
+      "startup_timeout_sec": 30,
+      "tool_timeout_sec": 900
+    }
+  },
+  "extensions": {
+    "com.openai": {
+      "presentation": {
+        "displayName": "Grok Bot Link",
+        "category": "developer-tools",
+        "tagline": "Zero-focus-stealing MCP & CLI control plane for Grok Bot fleets"
+      },
+      "recommendedConfig": {
+        "startup_timeout_sec": 30,
+        "tool_timeout_sec": 900,
+        "streamableHttp": {
+          "type": "http",
+          "url": "http://127.0.0.1:17840/mcp",
+          "bearer_token_env_var": "GROKBOT_LINK_TOKEN"
+        }
+      }
+    }
+  }
+}

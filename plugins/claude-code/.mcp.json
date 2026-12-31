@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "grokbot-link": {
+      "command": "npx",
+      "args": ["-y", "grokbot-link", "mcp"]
+    }
+  }
+}

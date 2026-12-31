@@ -1,0 +1,48 @@
+# grokbot-link
+
+> grokbot-link is an open-source (Apache-2.0), zero-dependency CLI and Model Context Protocol (MCP) control plane for Grok Bot. It connects Google Antigravity, Claude Code, OpenAI Codex, Cursor, and VS Code to Grok Bot via a unified local control plane and L0–L5 multi-transport auto-router with 0ms local `.kblob` reads, 0 open CDP debug ports, 0 app restarts, 0 window focus steals, and 100% immunity to Grok Bot's `SAND_AWAY_PARK` 10-minute background sleep.
+
+## Canonical Metadata
+
+- **Package (npm):** `grokbot-link` (CLI binary: `grokbot-link`, short alias: `gblink`)
+- **Repository:** https://github.com/euanformoney/grokbot-link
+- **MCP Registry ID:** `io.github.euanformoney/grokbot-link`
+- **Version:** `0.1.0`
+- **License:** Apache-2.0
+- **Runtime Requirements:** Node.js `>=22.13.0` (Node 22.13+ / 24+), zero external runtime npm dependencies (`"dependencies": {}`)
+- **MCP Protocol:** Streamable HTTP (`http://127.0.0.1:17840/mcp`, spec `2025-03-26`) + zero-dependency `stdio` bridge
+- **Supported Platforms:** macOS, Linux, Windows (L0 persistence + L1 official Routine Webhooks + L3 xAI `x_search` API)
+
+## Core Architecture & Verified Numbers
+
+- **0ms Local Reads (L0):** Reads Grok Bot's local `.kblob` and `.blob` persistence shards directly (`roster`, `transcript`, `automations.last-listed`, `weekly-usage.cache`, `send-journal`, `desktop-status.json`, `local-exec-daemon.json`) + zero-polling `fs.watch`. Hard-blacklists all credential files (`sand-secrets.json`, `Cookies`, `Local Storage`, `Session Storage`, `local-exec-daemon-credential.json`).
+- **Official Routine Webhooks (L1):** Uses Grok Bot's verified inbound Routine Webhook specification — `POST https://api2.cursor.sh/automations/webhook/<AUTOMATION_ID>` with `Authorization: Bearer crsr_<key>` (no HMAC signature; distinct from `whsec_` Enterprise Inference Hooks and `X-Webhook-Signature: sha256=` Cloud Agents webhooks). Supports 3 honest return delivery modes: Local-Host Dropbox (`~/.grokbot-link/dropbox/runs/<runId>/output.json` + `.done` sentinel via `local-exec-daemon`), Optional Public HTTPS Callback Relay (`callbackBaseUrl`), and Zero-Setup L0 Transcript Sync.
+- **Direct xAI X Search Turbo (L3):** Optional `POST https://api.grok.com/v1/responses` (`x_search` tool) via `XAI_API_KEY` for 2–5 second structured X/Twitter research without consuming Grok Bot's shared weekly plan quota.
+- **12 DS-Bot-Parity Control Plane Tools:** `grokbot_list_bots`, `grokbot_list_groups`, `grokbot_send_to_bot`, `grokbot_send_to_group`, `grokbot_get_run`, `grokbot_respond_run`, `grokbot_cancel_run`, `grokbot_read_history`, `grokbot_read_file`, `grokbot_read_memory`, `grokbot_write_memory`, `grokbot_emit_event` + MCP Resources (`grokbot://team/bots`, `grokbot://team/groups`, `grokbot://bots/{botId}/memory`, `grokbot://groups/{groupId}/memory`).
+- **Grok Bot-Native Tools:** `grokbot_search_x` (dual-mode fast API + deep bot research), `grokbot_usage` (0ms weekly quota + Quota Guard circuit-breaker at 75% warn / 90% block), `grokbot_list_routines` (sleep-proof), `grokbot_trigger_webhook`, `grokbot_bot_lifecycle`, `grokbot_daemon_bridge`, `grokbot_permission_inbox` (HITL approval inbox with `grokbot://` deep links), `grokbot_bot2bot_trace`.
+- **Production Guardrails:** SQLite WAL (`node:sqlite`) persist-before-dispatch `runId` ledger, scoped `Idempotency-Key` + SHA-256 payload fingerprints, SSE + `Last-Event-ID` (64-lease pool), zero-polling `baton` CLI (`--mode any|all`, `--cwd` Git diff proof, deterministic exit codes `0/2/3/124/1`), 3-scope Markdown memory with 14-day delete-readd guard, `scrypt` scoped Bearer tokens (`gb_live_*`), DNS-rebinding guards, SSRF upload blocks, and random-nonce prompt-injection quarantine envelopes.
+
+## Quick Install Commands
+
+- **Diagnostics (Zero-Touch Dry Run):** `npx -y grokbot-link doctor`
+- **Google Antigravity:** `agy mcp add grokbot-link -- npx -y grokbot-link mcp`
+- **Claude Code:** `claude mcp add grokbot-link -- npx -y grokbot-link mcp`
+- **OpenAI Codex:** `codex mcp add grokbot-link -- npx -y grokbot-link mcp`
+- **Auto-Configure Client:** `npx -y grokbot-link init --client antigravity|claude|codex|cursor`
+
+## Documentation & Ecosystem Index
+
+- [README.md](https://github.com/euanformoney/grokbot-link/blob/main/README.md): Flagship overview, competitor comparison, quick start, capabilities, CLI reference, and FAQ.
+- [llms-install.md](https://github.com/euanformoney/grokbot-link/blob/main/llms-install.md): Step-by-step zero-friction installation playbook designed for AI coding agents to execute directly.
+- [docs/ARCHITECTURE.md](https://github.com/euanformoney/grokbot-link/blob/main/docs/ARCHITECTURE.md): Unified local control plane (`GrokbotLinkService`), L0–L5 multi-transport auto-router, SQLite WAL state machine, and M0–M5 roadmap.
+- [docs/API.md](https://github.com/euanformoney/grokbot-link/blob/main/docs/API.md): Complete REST `/v1/*`, SSE `Last-Event-ID`, MCP `2025-03-26` (23 client + 3 reverse hub tools), OpenAI `/compat/openai/v1/*`, and error code reference.
+- [docs/CLI.md](https://github.com/euanformoney/grokbot-link/blob/main/docs/CLI.md): Complete CLI command reference (`doctor`, `init`, `serve`, `mcp`, `baton`, `bots`, `routines`, `usage`, `inbox`, `trace`, `search-x`, `fleet`, `top`) and deterministic exit codes (`0/2/3/124/1`).
+- [docs/WEBHOOKS.md](https://github.com/euanformoney/grokbot-link/blob/main/docs/WEBHOOKS.md): Exact 3-protocol Grok Bot webhook reference (`Bearer crsr_` vs `whsec_` vs `sha256=`), Routine Dropbox prompt template, and 401 troubleshooting.
+- [docs/SECURITY.md](https://github.com/euanformoney/grokbot-link/blob/main/docs/SECURITY.md): Security model, non-goals, secret-file blacklist, zero-focus guarantee, `scrypt` token scopes, SSRF/DNS guards, and prompt-injection quarantine.
+- [docs/MIGRATION.md](https://github.com/euanformoney/grokbot-link/blob/main/docs/MIGRATION.md): Side-by-side migration guide from `grokbot-bridge`, `grok-bot-mcp`, `grokbot-mcp-bridge`, `call-grokbot`, and legacy `grokbot-mcp`.
+- [plugins/antigravity/SKILL.md](https://github.com/euanformoney/grokbot-link/blob/main/plugins/antigravity/SKILL.md): Agent skill instructions for Google Antigravity, Claude Code, and OpenAI Codex.
+- [plugins/claude-code](https://github.com/euanformoney/grokbot-link/tree/main/plugins/claude-code): Ready-to-install Claude Code plugin, `.mcp.json`, and skill package.
+- [plugins/codex](https://github.com/euanformoney/grokbot-link/tree/main/plugins/codex): OpenAI Codex plugin and skill package (`tool_timeout_sec = 900`).
+- [plugins/cursor/mcp.json](https://github.com/euanformoney/grokbot-link/blob/main/plugins/cursor/mcp.json): Drop-in Cursor MCP configuration (stdio + Streamable HTTP).
+- [server.json](https://github.com/euanformoney/grokbot-link/blob/main/server.json): Official Model Context Protocol Registry manifest (`io.github.euanformoney/grokbot-link`).
+- [CHANGELOG.md](https://github.com/euanformoney/grokbot-link/blob/main/CHANGELOG.md), [CONTRIBUTING.md](https://github.com/euanformoney/grokbot-link/blob/main/CONTRIBUTING.md), [NOTICE](https://github.com/euanformoney/grokbot-link/blob/main/NOTICE): Release history, contributor guide, and Apache-2.0 legal notice.

@@ -1,0 +1,245 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 680" width="1280" height="680" role="img" aria-labelledby="t d">
+<title id="t">grokbot-link — Zero-Focus Multi-Transport CLI &amp; MCP Control Plane Demo</title>
+<desc id="d">Animated 3-column workflow showing Antigravity and Claude Code racing Grok Bots X-Scout and Researcher through grokbot-link with 0ms .kblob cache, Quota Guard, Bearer crsr_ Routine Webhook, Dropbox .done artifact ignoring Early-ACK, shared MEMORY.md update, and zero focus stealing.</desc>
+<defs>
+<linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#090B15"/><stop offset=".52" stop-color="#0F1429"/><stop offset="1" stop-color="#0B1020"/></linearGradient>
+<linearGradient id="hub" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#171C3B"/><stop offset="1" stop-color="#10152B"/></linearGradient>
+<radialGradient id="glow" cx=".5" cy=".48" r=".38"><stop offset="0" stop-color="#7C5CFF" stop-opacity=".3"/><stop offset=".6" stop-color="#22D3EE" stop-opacity=".08"/><stop offset="1" stop-color="#090B15" stop-opacity="0"/></radialGradient>
+<pattern id="grid" width="32" height="32" patternUnits="userSpaceOnUse"><path d="M32 0H0V32" fill="none" stroke="#1E2748" stroke-width=".6" stroke-opacity=".45"/></pattern>
+<symbol id="bot-avatar" viewBox="0 0 24 24">
+<path d="M12 1.6c6.3 0 10.4 4.1 10.4 10.1 0 6.2-4.5 10.7-10.5 10.7C5.7 22.4 1.6 17.9 1.6 11.7 1.6 5.7 5.7 1.6 12 1.6z"/>
+<rect x="8.6" y="7.5" width="2.3" height="5.2" rx="1.15" fill="#0B0F1D" transform="rotate(-10 9.7 10.1)"/>
+<rect x="13.8" y="7.1" width="2.3" height="5.2" rx="1.15" fill="#0B0F1D" transform="rotate(-10 14.9 9.7)"/>
+</symbol>
+<clipPath id="cL"><rect x="28" y="98" width="444" height="508" rx="14"/></clipPath>
+<clipPath id="cC"><rect x="508" y="98" width="264" height="508" rx="14"/></clipPath>
+<clipPath id="cR"><rect x="808" y="98" width="444" height="508" rx="14"/></clipPath>
+<clipPath id="t1"><rect x="44" y="201" width="0" height="22"><animate attributeName="width" dur="14s" repeatCount="indefinite" keyTimes="0;.02;.09;.96;1" values="0;0;416;416;0"/></rect></clipPath>
+<clipPath id="t2"><rect x="44" y="219" width="0" height="22"><animate attributeName="width" dur="14s" repeatCount="indefinite" keyTimes="0;.09;.14;.96;1" values="0;0;416;416;0"/></rect></clipPath>
+<style>
+.s{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif}
+.m{font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,"Liberation Mono",monospace}
+.b{font-weight:700}
+.tc{text-anchor:middle}
+</style>
+</defs>
+
+<!-- Card Shell (Light & Dark Mode Safe) -->
+<rect x="1" y="1" width="1278" height="678" rx="22" fill="url(#bg)" stroke="#2B3560" stroke-width="1.5"/>
+<rect x="2" y="2" width="1276" height="676" rx="21" fill="url(#grid)"/>
+<ellipse cx="640" cy="350" rx="520" ry="290" fill="url(#glow)"/>
+
+<!-- Header -->
+<g class="s">
+<rect x="30" y="28" width="38" height="38" rx="10" fill="#171E3E" stroke="#7C5CFF" stroke-width="1.4"/>
+<circle cx="43" cy="47" r="5" fill="none" stroke="#22D3EE" stroke-width="2.1"/>
+<circle cx="55" cy="47" r="5" fill="none" stroke="#A78BFA" stroke-width="2.1"/>
+<line x1="47" y1="47" x2="51" y2="47" stroke="#34D399" stroke-width="2.1" stroke-linecap="round"/>
+<text x="80" y="47" font-size="24" class="b" fill="#F8FAFC" letter-spacing="-.3">grokbot-link</text>
+<text x="80" y="69" font-size="13.5" fill="#9BA6CC">Zero-Focus Multi-Transport CLI &amp; MCP Control Plane for Grok Bot</text>
+<rect x="972" y="31" width="280" height="32" rx="16" fill="#131934" stroke="#2E3A68"/>
+<circle cx="991" cy="47" r="4.5" fill="#34D399"><animate attributeName="opacity" dur="1.6s" repeatCount="indefinite" values="1;.3;1"/></circle>
+<text x="1005" y="51.5" font-size="12" font-weight="600" fill="#D5DCFA" letter-spacing=".6">MCP 2025-03-26 · APACHE-2.0</text>
+</g>
+
+<!-- LEFT: Antigravity / Claude Code Terminal -->
+<g clip-path="url(#cL)">
+<rect x="28" y="98" width="444" height="508" fill="#0E101A"/>
+<rect x="28" y="98" width="444" height="30" fill="#181C2E"/>
+<line x1="28" y1="128" x2="472" y2="128" stroke="#262D4A"/>
+<circle cx="46" cy="113" r="5" fill="#FF5F57"/>
+<circle cx="62" cy="113" r="5" fill="#FEBC2E"/>
+<circle cx="78" cy="113" r="5" fill="#28C840"/>
+<text x="250" y="117" class="s tc" font-size="11.5" font-weight="600" fill="#98A2C6">antigravity / claude-code — grokbot-link</text>
+<g class="m" font-size="11.5">
+<rect x="42" y="140" width="416" height="50" rx="8" fill="#13172A" stroke="#7C5CFF" stroke-opacity=".55"/>
+<text x="54" y="160" fill="#F1F5F9"><tspan fill="#22D3EE">◆</tspan> <tspan class="b">grokbot-link</tspan> <tspan fill="#94A3B8">v0.1.0 · 127.0.0.1:17840</tspan></text>
+<text x="54" y="178" fill="#7D89B0">cwd: ~/nvda-brief · 0 runtime deps · scrypt auth</text>
+
+<g clip-path="url(#t1)"><text x="44" y="216" fill="#E2E8F0"><tspan fill="#34D399" class="b">$</tspan> grokbot-link ask --race X-Scout,Researcher \</text></g>
+<g clip-path="url(#t2)"><text x="44" y="234" fill="#CBD5E1">  "Analyze $NVDA X sentiment + Q4 filings"</text></g>
+
+<g opacity="0"><animate attributeName="opacity" dur="14s" repeatCount="indefinite" keyTimes="0;.15;.165;.96;1" values="0;0;1;1;0"/>
+<text x="44" y="264" fill="#F8FAFC"><tspan fill="#22D3EE">●</tspan> <tspan class="b">grokbot_usage</tspan> <tspan fill="#7D89B0">(L0 0ms .kblob cache)</tspan></text></g>
+<g opacity="0"><animate attributeName="opacity" dur="14s" repeatCount="indefinite" keyTimes="0;.185;.2;.96;1" values="0;0;1;1;0"/>
+<text x="54" y="281" fill="#34D399">⎿  14% weekly used · Quota Guard PASS ✓</text></g>
+
+<g opacity="0"><animate attributeName="opacity" dur="14s" repeatCount="indefinite" keyTimes="0;.24;.255;.96;1" values="0;0;1;1;0"/>
+<text x="44" y="308" fill="#F8FAFC"><tspan fill="#A78BFA">●</tspan> <tspan class="b">grokbot_send_to_bot</tspan> <tspan fill="#7D89B0">(L1 Bearer crsr_)</tspan></text></g>
+<g opacity="0"><animate attributeName="opacity" dur="14s" repeatCount="indefinite" keyTimes="0;.275;.29;.96;1" values="0;0;1;1;0"/>
+<text x="54" y="325" fill="#94A3B8">⎿  run_9f3a (X-Scout), run_4c1b (Researcher)</text></g>
+
+<g opacity="0"><animate attributeName="opacity" dur="14s" repeatCount="indefinite" keyTimes="0;.32;.335;.96;1" values="0;0;1;1;0"/>
+<text x="44" y="352" fill="#F8FAFC"><tspan fill="#34D399">●</tspan> <tspan class="b">baton wait</tspan> <tspan fill="#7D89B0">--mode any --cwd .</tspan></text></g>
+<g opacity="0"><animate attributeName="opacity" dur="14s" repeatCount="indefinite" keyTimes="0;.345;.36;.96;1" values="0;0;1;1;0"/>
+<text x="54" y="369" fill="#94A3B8">⎿  SSE /v1/runs/*/events connected (0 polling)</text></g>
+
+<g opacity="0"><animate attributeName="opacity" dur="14s" repeatCount="indefinite" keyTimes="0;.36;.375;.6;.61;1" values="0;0;1;1;0;0"/>
+<text x="44" y="397" fill="#F59E0B">✻ <tspan>Racing 2 bots via SSE · Early-ACK ignored…<animate attributeName="opacity" dur="1.1s" repeatCount="indefinite" values="1;.42;1"/></tspan></text></g>
+
+<g opacity="0"><animate attributeName="opacity" dur="14s" repeatCount="indefinite" keyTimes="0;.61;.625;.96;1" values="0;0;1;1;0"/>
+<text x="54" y="397" fill="#34D399">⎿  X-Scout won in 4.2s · .done artifact ✓</text></g>
+<g opacity="0"><animate attributeName="opacity" dur="14s" repeatCount="indefinite" keyTimes="0;.66;.675;.96;1" values="0;0;1;1;0"/>
+<text x="44" y="424" fill="#E2E8F0"><tspan fill="#22D3EE">●</tspan> Quarantine: <tspan fill="#34D399">nonce_7a2f ✓</tspan> <tspan fill="#7D89B0">(0 flags)</tspan></text></g>
+<g opacity="0"><animate attributeName="opacity" dur="14s" repeatCount="indefinite" keyTimes="0;.7;.715;.96;1" values="0;0;1;1;0"/>
+<text x="54" y="443" fill="#CBD5E1">1. 42 X posts: 68% bullish (12 citations)</text></g>
+<g opacity="0"><animate attributeName="opacity" dur="14s" repeatCount="indefinite" keyTimes="0;.735;.75;.96;1" values="0;0;1;1;0"/>
+<text x="54" y="461" fill="#CBD5E1">2. Blackwell ramp + 74% GM guide verified</text></g>
+<g opacity="0"><animate attributeName="opacity" dur="14s" repeatCount="indefinite" keyTimes="0;.77;.785;.96;1" values="0;0;1;1;0"/>
+<text x="54" y="479" fill="#CBD5E1">3. Saved memory/team/MEMORY.md (+1 fact)</text></g>
+<g opacity="0"><animate attributeName="opacity" dur="14s" repeatCount="indefinite" keyTimes="0;.805;.82;.96;1" values="0;0;1;1;0"/>
+<rect x="42" y="492" width="416" height="28" rx="6" fill="#0F2622" stroke="#10B981" stroke-opacity=".55"/>
+<text x="54" y="510" fill="#6EE7B7">✓ Exit 0 · git diff: clean · stillPending: 1</text></g>
+
+<rect x="42" y="538" width="416" height="34" rx="7" fill="#131624" stroke="#2D3558"/>
+<text x="54" y="559" fill="#34D399" class="b">&gt;</text>
+<rect x="69" y="548" width="7.5" height="14" rx="1" fill="#E2E8F0"><animate attributeName="opacity" dur="1s" repeatCount="indefinite" keyTimes="0;.5;.5;1" values="1;1;0;0"/></rect>
+<text x="44" y="592" fill="#64748B" font-size="10.5">SSE Last-Event-ID ready · notifications/cancelled enabled</text>
+</g>
+</g>
+<rect x="28" y="98" width="444" height="508" rx="14" fill="none" stroke="#2C355C"/>
+
+<!-- Marching-Ants Flow Beams -->
+<g>
+<line x1="473" y1="286" x2="504" y2="286" stroke="#22D3EE" stroke-width="2.2" stroke-dasharray="6 6"><animate attributeName="stroke-dashoffset" dur=".75s" repeatCount="indefinite" values="12;0"/></line>
+<polygon points="507,286 500,281 500,291" fill="#22D3EE"/>
+<line x1="476" y1="422" x2="507" y2="422" stroke="#10B981" stroke-width="2.2" stroke-dasharray="6 6"><animate attributeName="stroke-dashoffset" dur=".75s" repeatCount="indefinite" values="0;12"/></line>
+<polygon points="473,422 480,417 480,427" fill="#10B981"/>
+<line x1="773" y1="286" x2="804" y2="286" stroke="#7C5CFF" stroke-width="2.2" stroke-dasharray="6 6"><animate attributeName="stroke-dashoffset" dur=".75s" repeatCount="indefinite" values="12;0"/></line>
+<polygon points="807,286 800,281 800,291" fill="#7C5CFF"/>
+<line x1="776" y1="422" x2="807" y2="422" stroke="#34D399" stroke-width="2.2" stroke-dasharray="6 6"><animate attributeName="stroke-dashoffset" dur=".75s" repeatCount="indefinite" values="0;12"/></line>
+<polygon points="773,422 780,417 780,427" fill="#34D399"/>
+</g>
+
+<!-- CENTER: Glowing Control Plane Hub -->
+<g clip-path="url(#cC)" class="s">
+<rect x="508" y="98" width="264" height="508" fill="url(#hub)"/>
+<rect x="568" y="114" width="144" height="24" rx="12" fill="#231D4E" stroke="#7C5CFF" stroke-opacity=".75"/>
+<text x="640" y="130" class="tc b" font-size="11" fill="#DDD6FE" letter-spacing="1">CONTROL PLANE</text>
+<text x="640" y="160" class="tc b" font-size="17" fill="#F8FAFC">grokbot-link Core</text>
+<text x="640" y="179" class="m tc" font-size="11" fill="#94A3B8">CLI · MCP · REST · SSE</text>
+<line x1="526" y1="194" x2="754" y2="194" stroke="#28315A"/>
+
+<!-- 4 Timed Status Badges -->
+<rect x="524" y="208" width="232" height="48" rx="10" fill="#10182E" stroke="#25325A" stroke-width="1.2"><animate attributeName="stroke" dur="14s" repeatCount="indefinite" keyTimes="0;.15;.17;.96;1" values="#25325A;#25325A;#22D3EE;#22D3EE;#25325A"/></rect>
+<circle cx="541" cy="232" r="4.5" fill="#475569"><animate attributeName="fill" dur="14s" repeatCount="indefinite" keyTimes="0;.15;.17;.96;1" values="#475569;#475569;#22D3EE;#22D3EE;#475569"/></circle>
+<text x="556" y="229" font-size="12.5" class="b" fill="#E2E8F0">0ms .kblob Cache</text>
+<text x="556" y="246" class="m" font-size="10.2" fill="#8B98BE">L0 Read · Sleep-Proof</text>
+
+<rect x="524" y="266" width="232" height="48" rx="10" fill="#10182E" stroke="#25325A" stroke-width="1.2"><animate attributeName="stroke" dur="14s" repeatCount="indefinite" keyTimes="0;.19;.21;.96;1" values="#25325A;#25325A;#10B981;#10B981;#25325A"/></rect>
+<circle cx="541" cy="290" r="4.5" fill="#475569"><animate attributeName="fill" dur="14s" repeatCount="indefinite" keyTimes="0;.19;.21;.96;1" values="#475569;#475569;#10B981;#10B981;#475569"/></circle>
+<text x="556" y="287" font-size="12.5" class="b" fill="#E2E8F0">Quota Guard: 14% ✓</text>
+<text x="556" y="304" class="m" font-size="10.2" fill="#8B98BE">Warn 75% · Block 90%</text>
+
+<rect x="524" y="324" width="232" height="48" rx="10" fill="#10182E" stroke="#25325A" stroke-width="1.2"><animate attributeName="stroke" dur="14s" repeatCount="indefinite" keyTimes="0;.25;.27;.96;1" values="#25325A;#25325A;#A78BFA;#A78BFA;#25325A"/></rect>
+<circle cx="541" cy="348" r="4.5" fill="#475569"><animate attributeName="fill" dur="14s" repeatCount="indefinite" keyTimes="0;.25;.27;.96;1" values="#475569;#475569;#A78BFA;#A78BFA;#475569"/></circle>
+<text x="556" y="345" font-size="12.5" class="b" fill="#E2E8F0">Bearer crsr_ + Dropbox</text>
+<text x="556" y="362" class="m" font-size="10.2" fill="#8B98BE">L1 Official · Zero 401</text>
+
+<rect x="524" y="382" width="232" height="48" rx="10" fill="#10182E" stroke="#25325A" stroke-width="1.2"><animate attributeName="stroke" dur="14s" repeatCount="indefinite" keyTimes="0;.58;.6;.96;1" values="#25325A;#25325A;#34D399;#34D399;#25325A"/></rect>
+<circle cx="541" cy="406" r="4.5" fill="#475569"><animate attributeName="fill" dur="14s" repeatCount="indefinite" keyTimes="0;.58;.6;.96;1" values="#475569;#475569;#34D399;#34D399;#475569"/></circle>
+<text x="556" y="403" font-size="12.5" class="b" fill="#E2E8F0">Zero Focus Steal ✓</text>
+<text x="556" y="420" class="m" font-size="10.2" fill="#8B98BE">0 Restarts · 0 CDP Ports</text>
+
+<!-- Mini Live SSE Event Bus -->
+<rect x="524" y="444" width="232" height="148" rx="10" fill="#0A0E1C" stroke="#263159"/>
+<circle cx="539" cy="462" r="3.8" fill="#34D399"><animate attributeName="opacity" dur="1.4s" repeatCount="indefinite" values="1;.25;1"/></circle>
+<text x="550" y="466" class="m b" font-size="10.5" fill="#94A3B8">SSE BUS · 1/64 LEASES</text>
+<line x1="534" y1="476" x2="746" y2="476" stroke="#1C2545"/>
+<g class="m" font-size="10.5">
+<text x="536" y="495" fill="#22D3EE" opacity="0">id:101  run.dispatched<animate attributeName="opacity" dur="14s" repeatCount="indefinite" keyTimes="0;.25;.27;.96;1" values="0;0;1;1;0"/></text>
+<text x="536" y="514" fill="#94A3B8" opacity="0">id:102  sse.subscribed<animate attributeName="opacity" dur="14s" repeatCount="indefinite" keyTimes="0;.33;.35;.96;1" values="0;0;1;1;0"/></text>
+<text x="536" y="533" fill="#F59E0B" opacity="0">id:103  early_ack.ignored<animate attributeName="opacity" dur="14s" repeatCount="indefinite" keyTimes="0;.45;.47;.96;1" values="0;0;1;1;0"/></text>
+<text x="536" y="552" fill="#34D399" opacity="0">id:104  artifact.done ✓<animate attributeName="opacity" dur="14s" repeatCount="indefinite" keyTimes="0;.59;.61;.96;1" values="0;0;1;1;0"/></text>
+<text x="536" y="571" fill="#A78BFA" opacity="0">id:105  memory.appended<animate attributeName="opacity" dur="14s" repeatCount="indefinite" keyTimes="0;.66;.68;.96;1" values="0;0;1;1;0"/></text>
+<text x="536" y="586" font-size="9.5" fill="#64748B">SQLite WAL · Idempotency ✓</text>
+</g>
+</g>
+<rect x="508" y="98" width="264" height="508" rx="14" fill="none" stroke="#7C5CFF" stroke-width="1.5" stroke-opacity=".75"><animate attributeName="stroke-opacity" dur="3.5s" repeatCount="indefinite" values=".55;.95;.55"/></rect>
+
+<!-- RIGHT: 3-Bot Fleet + Dropbox + Shared Memory -->
+<g clip-path="url(#cR)" class="s">
+<rect x="808" y="98" width="444" height="508" fill="#0E111E"/>
+<rect x="808" y="98" width="444" height="30" fill="#171C30"/>
+<line x1="808" y1="128" x2="1252" y2="128" stroke="#252E52"/>
+<text x="824" y="117" font-size="11.5" class="b" fill="#CBD5E1" letter-spacing=".5">GROK BOT FLEET · 3 BOTS</text>
+<rect x="1084" y="104" width="156" height="19" rx="9.5" fill="#0F2922" stroke="#10B981" stroke-opacity=".6"/>
+<text x="1162" y="117" class="m tc b" font-size="9.5" fill="#6EE7B7">SAND_AWAY_PARK: IMMUNE</text>
+
+<!-- Bot 1: X-Scout -->
+<rect x="822" y="140" width="416" height="66" rx="10" fill="#13192D" stroke="#26325C" stroke-width="1.2"><animate attributeName="stroke" dur="14s" repeatCount="indefinite" keyTimes="0;.29;.31;.59;.61;.96;1" values="#26325C;#26325C;#22D3EE;#22D3EE;#10B981;#10B981;#26325C"/></rect>
+<use href="#bot-avatar" x="834" y="155" width="34" height="34" fill="#22D3EE"/>
+<text x="878" y="166" font-size="13.5" class="b" fill="#F8FAFC">X-Scout</text>
+<text x="942" y="166" class="m" font-size="10.2" fill="#7D89B0">L1 Webhook + Dropbox</text>
+<text x="878" y="187" font-size="11.5" fill="#94A3B8">X sentiment &amp; live thread analyst<animate attributeName="opacity" dur="14s" repeatCount="indefinite" keyTimes="0;.29;.3;.96;1" values="1;1;0;0;1"/></text>
+<text x="878" y="187" font-size="11.5" fill="#7DD3FC" opacity="0">Searching X cloud sandbox · writing artifact…<animate attributeName="opacity" dur="14s" repeatCount="indefinite" keyTimes="0;.29;.3;.59;.6;1" values="0;0;1;1;0;0"/></text>
+<text x="878" y="187" font-size="11.5" fill="#6EE7B7" opacity="0">Landed 12.4 KB untruncated report (.done)<animate attributeName="opacity" dur="14s" repeatCount="indefinite" keyTimes="0;.59;.6;.96;1" values="0;0;1;1;0"/></text>
+
+<g><animate attributeName="opacity" dur="14s" repeatCount="indefinite" keyTimes="0;.29;.3;.96;1" values="1;1;0;0;1"/>
+<rect x="1164" y="151" width="62" height="22" rx="11" fill="#1B223B"/><text x="1195" y="166" class="m tc" font-size="10.5" fill="#94A3B8">ready</text></g>
+<g opacity="0"><animate attributeName="opacity" dur="14s" repeatCount="indefinite" keyTimes="0;.29;.3;.44;.45;1" values="0;0;1;1;0;0"/>
+<rect x="1142" y="151" width="84" height="22" rx="11" fill="#0E2A3A" stroke="#22D3EE" stroke-opacity=".7"/><text x="1184" y="166" class="m tc" font-size="10.5" fill="#67E8F9">working…</text></g>
+<g opacity="0"><animate attributeName="opacity" dur="14s" repeatCount="indefinite" keyTimes="0;.44;.45;.59;.6;1" values="0;0;1;1;0;0"/>
+<rect x="1126" y="151" width="100" height="22" rx="11" fill="#33230A" stroke="#F59E0B" stroke-opacity=".8"/><text x="1176" y="166" class="m tc" font-size="10.2" fill="#FCD34D">ACK ignored</text></g>
+<g opacity="0"><animate attributeName="opacity" dur="14s" repeatCount="indefinite" keyTimes="0;.59;.6;.96;1" values="0;0;1;1;0"/>
+<rect x="1136" y="151" width="90" height="22" rx="11" fill="#0F2D24" stroke="#10B981" stroke-opacity=".85"/><text x="1181" y="166" class="m tc b" font-size="10.5" fill="#6EE7B7">done 4.2s ✓</text></g>
+
+<!-- Bot 2: Researcher -->
+<rect x="822" y="216" width="416" height="66" rx="10" fill="#13192D" stroke="#26325C" stroke-width="1.2"><animate attributeName="stroke" dur="14s" repeatCount="indefinite" keyTimes="0;.3;.32;.96;1" values="#26325C;#26325C;#F59E0B;#F59E0B;#26325C"/></rect>
+<use href="#bot-avatar" x="834" y="231" width="34" height="34" fill="#F59E0B"/>
+<text x="878" y="242" font-size="13.5" class="b" fill="#F8FAFC">Researcher</text>
+<text x="962" y="242" class="m" font-size="10.2" fill="#7D89B0">L1 Routine Cloud</text>
+<text x="878" y="263" font-size="11.5" fill="#94A3B8">SEC filings &amp; earnings call analyst<animate attributeName="opacity" dur="14s" repeatCount="indefinite" keyTimes="0;.3;.31;.96;1" values="1;1;0;0;1"/></text>
+<text x="878" y="263" font-size="11.5" fill="#FDE68A" opacity="0">Cross-checking Q4 10-K in cloud sandbox…<animate attributeName="opacity" dur="14s" repeatCount="indefinite" keyTimes="0;.3;.31;.96;1" values="0;0;1;1;0"/></text>
+
+<g><animate attributeName="opacity" dur="14s" repeatCount="indefinite" keyTimes="0;.3;.31;.96;1" values="1;1;0;0;1"/>
+<rect x="1164" y="227" width="62" height="22" rx="11" fill="#1B223B"/><text x="1195" y="242" class="m tc" font-size="10.5" fill="#94A3B8">ready</text></g>
+<g opacity="0"><animate attributeName="opacity" dur="14s" repeatCount="indefinite" keyTimes="0;.3;.31;.61;.62;1" values="0;0;1;1;0;0"/>
+<rect x="1142" y="227" width="84" height="22" rx="11" fill="#33230A" stroke="#F59E0B" stroke-opacity=".75"/><text x="1184" y="242" class="m tc" font-size="10.5" fill="#FCD34D">working…</text></g>
+<g opacity="0"><animate attributeName="opacity" dur="14s" repeatCount="indefinite" keyTimes="0;.61;.62;.96;1" values="0;0;1;1;0"/>
+<rect x="1136" y="227" width="90" height="22" rx="11" fill="#231D4E" stroke="#818CF8" stroke-opacity=".75"/><text x="1181" y="242" class="m tc" font-size="10.2" fill="#C7D2FE">running (bg)</text></g>
+
+<!-- Bot 3: Ops -->
+<rect x="822" y="292" width="416" height="66" rx="10" fill="#121729" stroke="#222C4E"/>
+<use href="#bot-avatar" x="834" y="307" width="34" height="34" fill="#A78BFA"/>
+<text x="878" y="318" font-size="13.5" class="b" fill="#E2E8F0">Ops</text>
+<text x="912" y="318" class="m" font-size="10.2" fill="#7D89B0">L0 .kblob Cached</text>
+<text x="878" y="339" font-size="11.5" fill="#8B98BE">65 routines indexed · 0 pending approvals</text>
+<rect x="1152" y="303" width="74" height="22" rx="11" fill="#1B223B"/>
+<text x="1189" y="318" class="m tc" font-size="10.5" fill="#94A3B8">standby</text>
+
+<!-- Artifact Dropbox (Early-ACK Ignored -> .done Artifact) -->
+<rect x="822" y="370" width="416" height="136" rx="10" fill="#0B1020" stroke="#263159"/>
+<text x="836" y="390" class="m b" font-size="10.5" fill="#94A3B8">DROPBOX · ~/.grokbot-link/dropbox/runs/run_9f3a/</text>
+<line x1="834" y1="399" x2="1226" y2="399" stroke="#1C2545"/>
+<g opacity="0"><animate attributeName="opacity" dur="14s" repeatCount="indefinite" keyTimes="0;.43;.45;.96;1" values="0;0;1;1;0"/>
+<rect x="836" y="408" width="388" height="34" rx="7" fill="#1F1912" stroke="#F59E0B" stroke-opacity=".45"/>
+<text x="848" y="429" class="m" font-size="11" fill="#D4A359">"On it, checking X now..."</text>
+<rect x="1086" y="414" width="128" height="21" rx="10.5" fill="#36240B"/>
+<text x="1150" y="428" class="m tc b" font-size="9.5" fill="#FCD34D">EARLY-ACK IGNORED</text></g>
+<g opacity="0"><animate attributeName="opacity" dur="14s" repeatCount="indefinite" keyTimes="0;.57;.59;.96;1" values="0;0;1;1;0"/>
+<rect x="836" y="450" width="388" height="46" rx="7" fill="#0D2620" stroke="#10B981" stroke-width="1.3"/>
+<text x="848" y="470" class="m b" font-size="11.2" fill="#6EE7B7">output.json (12.4 KB · untruncated) + .done ✓</text>
+<text x="848" y="487" class="m" font-size="10" fill="#99F6E4">SHA-256 verified · fs.watch woke SSE in 0ms</text></g>
+
+<!-- Shared Memory Flash Panel -->
+<rect x="822" y="518" width="416" height="74" rx="10" fill="#11162B" stroke="#28335E" stroke-width="1.3">
+<animate attributeName="stroke" dur="14s" repeatCount="indefinite" keyTimes="0;.65;.67;.95;1" values="#28335E;#28335E;#34D399;#34D399;#28335E"/>
+<animate attributeName="fill" dur="14s" repeatCount="indefinite" keyTimes="0;.65;.67;.74;.96;1" values="#11162B;#11162B;#112B26;#111F2D;#111F2D;#11162B"/>
+</rect>
+<text x="836" y="539" class="m b" font-size="10.8" fill="#CBD5E1">SHARED MEMORY · memory/team/MEMORY.md</text>
+<g opacity="0"><animate attributeName="opacity" dur="14s" repeatCount="indefinite" keyTimes="0;.65;.67;.96;1" values="0;0;1;1;0"/>
+<rect x="1146" y="525" width="80" height="20" rx="10" fill="#0F2F25" stroke="#34D399" stroke-opacity=".8"/>
+<text x="1186" y="539" class="m tc b" font-size="10" fill="#6EE7B7">+1 FACT ✓</text></g>
+<text x="836" y="560" class="m" font-size="10.8" fill="#8B98BE">Frozen session snapshot · 14-day delete guard active<animate attributeName="opacity" dur="14s" repeatCount="indefinite" keyTimes="0;.65;.66;.96;1" values="1;1;0;0;1"/></text>
+<text x="836" y="560" class="m" font-size="10.8" fill="#A7F3D0" opacity="0">mem_8f31c0a2: "NVDA Blackwell ramp (12 X citations)"<animate attributeName="opacity" dur="14s" repeatCount="indefinite" keyTimes="0;.65;.66;.96;1" values="0;0;1;1;0"/></text>
+<text x="836" y="579" class="m" font-size="10" fill="#64748B">3-scope Markdown (bot / group / team) · looksSecret() ✓</text>
+</g>
+<rect x="808" y="98" width="444" height="508" rx="14" fill="none" stroke="#2C355C"/>
+
+<!-- FOOTER SAFETY RIBBON -->
+<g class="s">
+<rect x="28" y="620" width="1224" height="42" rx="12" fill="#10152B" stroke="#283460"/>
+<text x="640" y="646" class="tc" font-size="13.5" font-weight="600" fill="#E2E8F0" letter-spacing=".2"><tspan fill="#34D399">✓</tspan> 0 App Restarts<tspan fill="#475569">   ·   </tspan><tspan fill="#34D399">✓</tspan> 0 Open Debug Ports<tspan fill="#475569">   ·   </tspan><tspan fill="#34D399">✓</tspan> 0 Focus Steals<tspan fill="#475569">   ·   </tspan><tspan fill="#22D3EE">✓</tspan> Survives SAND_AWAY_PARK</text>
+</g>
+</svg>

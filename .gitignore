@@ -1,0 +1,26 @@
+# Dependencies & build output
+node_modules/
+dist/
+*.tsbuildinfo
+
+# Local runtime state & secrets (never commit)
+.grokbot-link/
+*.sqlite
+*.sqlite-shm
+*.sqlite-wal
+api-tokens.json
+api-endpoint.json
+api-audit.jsonl
+webhooks.json
+*.token
+.env
+.env.*
+
+# Logs & OS clutter
+*.log
+npm-debug.log*
+.DS_Store
+Thumbs.db
+coverage/
+tmp/
+.tmp/

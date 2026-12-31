@@ -1,0 +1,119 @@
+# Declarative Fleet-as-Code configuration example for grokbot-link (Apache-2.0)
+# Usage:
+#   grokbot-link fleet plan examples/grokbot.example.yaml
+#   grokbot-link fleet plan examples/grokbot.example.yaml --json
+#   grokbot-link fleet export --out grokbot.yaml
+#
+# SECURITY NOTE:
+#   Never store real `crsr_...` Routine keys, `XAI_API_KEY`, or `gb_live_...`
+#   Bearer tokens in this file. Keep secrets strictly inside 0600 files under
+#   ~/.grokbot-link/ (e.g., ~/.grokbot-link/webhooks.json) or environment vars.
+
+version: 1
+
+controlPlane:
+  host: "127.0.0.1"
+  port: 17840
+  confirmLan: false
+  dropboxDir: "~/.grokbot-link/dropbox"
+
+quota:
+  enabled: true
+  warnAtPercent: 75
+  blockNonCriticalAtPercent: 90
+  maxXSearchSpendUsdPerDay: 2.0
+
+rateLimit:
+  requestsPerMinute: 120
+  maxConcurrentRuns: 4
+  maxSseConnections: 64
+
+xai:
+  enabled: true
+  apiBaseUrl: "https://api.grok.com/v1/responses"
+  model: "grok-4-1-fast-non-reasoning"
+
+bots:
+  - name: "X-Scout"
+    role: "X (Twitter) & real-time market intelligence researcher"
+    description: "Deep X thread investigator with atomic Dropbox (.done) JSON delivery"
+    avatarShape: "spark"
+    avatarColor: "#22D3EE"
+    webhookAlias: "x-scout"
+    private: false
+
+  - name: "Researcher"
+    role: "Long-form technical & web synthesis analyst"
+    description: "Multi-source deep research bot delivering untruncated Markdown reports"
+    avatarShape: "orbit"
+    avatarColor: "#7C5CFF"
+    webhookAlias: "researcher-relay"
+    private: false
+
+  - name: "Ops"
+    role: "Release readiness & incident triage coordinator"
+    description: "Monitors external events and summarizes repo status without focus stealing"
+    avatarShape: "shield"
+    avatarColor: "#10B981"
+    webhookAlias: "ops-sync"
+    private: false
+
+groups:
+  - name: "Intelligence-Squad"
+    mode: "fanout"
+    description: "Parallel fan-out across X-Scout and Researcher with shared group memory"
+    members:
+      - "X-Scout"
+      - "Researcher"
+
+  - name: "Release-Review"
+    mode: "serial"
+    description: "Sequential handoff from Researcher to Ops for release verification"
+    members:
+      - "Researcher"
+      - "Ops"
+
+webhooks:
+  - alias: "x-scout"
+    botName: "X-Scout"
+    authMode: "bearer"
+    url: "https://api2.cursor.sh/automations/webhook/auto_01JEXAMPLE0000000000XSCOUT"
+    attachDropbox: true
+    description: "Routine webhook using Authorization: Bearer crsr_<key> (stored in ~/.grokbot-link/webhooks.json)"
+
+  - alias: "researcher-relay"
+    botName: "Researcher"
+    authMode: "bearer"
+    url: "https://api2.cursor.sh/automations/webhook/auto_01JEXAMPLE0000000000RESRCH"
+    callbackBaseUrl: "https://grokbot-relay.example.com"
+    attachDropbox: false
+    description: "24/7 lid-closed routine returning via optional HTTPS callback relay"
+
+  - alias: "ops-sync"
+    botName: "Ops"
+    authMode: "bearer"
+    url: "https://api2.cursor.sh/automations/webhook/auto_01JEXAMPLE0000000000OPSYNC"
+    attachDropbox: false
+    description: "Zero-setup transcript sync routine replicated to local L0 .kblob cache"
+
+routines:
+  - name: "On-Demand X Deep Search (Dropbox)"
+    bot: "X-Scout"
+    triggerType: "webhook"
+    enabled: true
+    webhookAlias: "x-scout"
+    description: "Triggered via L1 Bearer crsr_ webhook; writes output.json + .done sentinel"
+
+  - name: "Morning AI & OSS Digest"
+    bot: "Researcher"
+    triggerType: "cron"
+    schedule: "0 8 * * 1-5"
+    enabled: true
+    description: "Weekday 08:00 summary saved into team memory and Bot transcript"
+
+  - name: "PR & Incident Digest"
+    bot: "Ops"
+    triggerType: "webhook"
+    enabled: true
+    webhookAlias: "ops-sync"
+    description: "Triggered by external CI/CD events via grokbot_emit_event"

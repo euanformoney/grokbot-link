@@ -1,0 +1,56 @@
+{
+  "version": 1,
+  "_comment": "Sanitized example for ~/.grokbot-link/webhooks.json (store with chmod 0600; never commit real crsr_ keys). Official Grok Bot Routine Webhooks use authMode 'bearer' which sends 'Authorization: Bearer crsr_<key>' with NO HMAC signature (do NOT use whsec_ Standard Webhooks for Routines or api2.cursor.sh will return 401 Unauthorized).",
+  "_protocolReference": {
+    "routineInboundDefault": {
+      "authMode": "bearer",
+      "header": "Authorization: Bearer crsr_<key>",
+      "endpointPattern": "https://api2.cursor.sh/automations/webhook/<AUTOMATION_ID>",
+      "hmacSigning": false
+    },
+    "enterpriseInferenceHook": {
+      "authMode": "standard-webhooks",
+      "headers": ["webhook-id", "webhook-timestamp", "webhook-signature: v1,<base64>"],
+      "secretPrefix": "whsec_",
+      "note": "Enterprise governance hooks only — never use whsec_ on api2.cursor.sh Routine triggers."
+    },
+    "cloudAgentsStatusCallback": {
+      "authMode": "hmac-hex",
+      "headers": ["X-Webhook-Signature: sha256=<hex>", "X-Webhook-ID", "X-Webhook-Event"],
+      "note": "Outbound Grok Build Cloud Agents statusChange callbacks only."
+    }
+  },
+  "aliases": {
+    "x-scout": {
+      "alias": "x-scout",
+      "url": "https://api2.cursor.sh/automations/webhook/auto_01JEXAMPLE0000000000XSCOUT",
+      "token": "crsr_EXAMPLE_REPLACE_WITH_YOUR_ROUTINE_KEY",
+      "authMode": "bearer",
+      "botName": "X-Scout",
+      "automationId": "auto_01JEXAMPLE0000000000XSCOUT",
+      "attachDropbox": true,
+      "description": "Deep X (Twitter) research routine with Local-Host Dropbox (.done) delivery; dispatches with Authorization: Bearer crsr_..."
+    },
+    "researcher-relay": {
+      "alias": "researcher-relay",
+      "url": "https://api2.cursor.sh/automations/webhook/auto_01JEXAMPLE0000000000RESRCH",
+      "token": "crsr_EXAMPLE_REPLACE_WITH_YOUR_SECOND_KEY",
+      "authMode": "bearer",
+      "botName": "Researcher",
+      "automationId": "auto_01JEXAMPLE0000000000RESRCH",
+      "callbackBaseUrl": "https://grokbot-relay.example.com",
+      "attachDropbox": false,
+      "description": "24/7 lid-closed research routine returning via optional public HTTPS callback relay (Authorization: Bearer crsr_...)"
+    },
+    "ops-sync": {
+      "alias": "ops-sync",
+      "url": "https://api2.cursor.sh/automations/webhook/auto_01JEXAMPLE0000000000OPSYNC",
+      "token": "crsr_EXAMPLE_REPLACE_WITH_YOUR_THIRD_KEY",
+      "authMode": "bearer",
+      "botName": "Ops",
+      "automationId": "auto_01JEXAMPLE0000000000OPSYNC",
+      "attachDropbox": false,
+      "description": "Zero-setup transcript sync routine; cloud execution replicates back into L0 .kblob cache on wake"
+    }
+  }
+}
