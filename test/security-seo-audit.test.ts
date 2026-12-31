@@ -1039,22 +1039,42 @@ describe("Security, Licensing, and OSS Quality Gates", () => {
     }
   });
 
-  // (8) `README.md`, `llms.txt`, `llms-install.md` exist and pass SEO/GEO structural assertions
-  it("(8) README.md, llms.txt, and llms-install.md pass SEO/GEO structural assertions", () => {
+  // (8) `README.md`, `README.zh-CN.md`, `llms.txt`, `llms-install.md` exist and pass feature-first SEO/GEO structural assertions
+  it("(8) README.md, README.zh-CN.md, llms.txt, and llms-install.md pass feature-first SEO/GEO structural assertions", () => {
     const readmePath = path.join(REPO_ROOT, "README.md");
+    const readmeZhPath = path.join(REPO_ROOT, "README.zh-CN.md");
+    const migrationPath = path.join(REPO_ROOT, "docs", "MIGRATION.md");
     const llmsTxtPath = path.join(REPO_ROOT, "llms.txt");
     const llmsInstallPath = path.join(REPO_ROOT, "llms-install.md");
 
     assert.equal(fs.existsSync(readmePath), true, "README.md must exist");
+    assert.equal(fs.existsSync(readmeZhPath), true, "README.zh-CN.md must exist");
+    assert.equal(fs.existsSync(migrationPath), true, "docs/MIGRATION.md must exist");
     assert.equal(fs.existsSync(llmsTxtPath), true, "llms.txt must exist");
     assert.equal(fs.existsSync(llmsInstallPath), true, "llms-install.md must exist");
 
     const readme = fs.readFileSync(readmePath, "utf8");
+    const readmeZh = fs.readFileSync(readmeZhPath, "utf8");
+    const migrationDoc = fs.readFileSync(migrationPath, "utf8");
     const llmsTxt = fs.readFileSync(llmsTxtPath, "utf8");
     const llmsInstall = fs.readFileSync(llmsInstallPath, "utf8");
 
-    // --- README.md SEO/GEO checks ---
+    // --- Shared embedded assets must exist on disk ---
+    for (const assetRel of ["assets/demo.svg", "assets/architecture.png"]) {
+      assert.equal(
+        fs.existsSync(path.join(REPO_ROOT, assetRel)),
+        true,
+        `Embedded README asset must exist on disk: ${assetRel}`,
+      );
+    }
+
+    // --- README.md (English) SEO/GEO & feature-first hierarchy checks ---
     assert.match(readme, /^#\s+grokbot-link\b/m, "README.md must have an H1 heading for grokbot-link");
+    assert.match(
+      readme,
+      /\[简体中文\]\((?:\.\/)?README\.zh-CN\.md\)/,
+      "README.md must include a bilingual switcher linking to README.zh-CN.md",
+    );
     assert.match(
       readme,
       /Model Context Protocol\s*\(MCP\)/i,
@@ -1066,25 +1086,30 @@ describe("Security, Licensing, and OSS Quality Gates", () => {
       /assets\/architecture\.png/,
       "README.md must embed ./assets/architecture.png",
     );
-    assert.equal(
-      fs.existsSync(path.join(REPO_ROOT, "assets", "architecture.png")),
-      true,
-      "assets/architecture.png referenced by README.md must exist",
+
+    // Feature-first hierarchy: Highlights -> Features & Capabilities -> Quick Start -> FAQ
+    const enHighlightsMatch = /^##\s+Highlights\b[^\n]*/m.exec(readme);
+    const enFeaturesMatch = /^##\s+Features\b[^\n]*/m.exec(readme);
+    const enQuickStartMatch = /^##\s+[^\n]*Quick Start\b[^\n]*/im.exec(readme);
+    const enFaqMatch = /^##\s+FAQ\b[^\n]*/m.exec(readme);
+
+    assert.ok(enHighlightsMatch, "README.md must contain a '## Highlights' section");
+    assert.ok(enFeaturesMatch, "README.md must contain a '## Features' section");
+    assert.ok(enQuickStartMatch, "README.md must contain a Quick Start section");
+    assert.ok(enFaqMatch, "README.md must contain a '## FAQ' section");
+    assert.ok(
+      enHighlightsMatch.index < enFeaturesMatch.index &&
+        enFeaturesMatch.index < enQuickStartMatch.index &&
+        enQuickStartMatch.index < enFaqMatch.index,
+      "README.md must follow feature-first order: Highlights -> Features -> Quick Start -> FAQ",
     );
 
-    // Competitor comparison table
-    assert.match(
+    // No bulky competitor comparison table cluttering README.md (comparisons live in docs/MIGRATION.md)
+    assert.doesNotMatch(
       readme,
       /\|[^\n]*grokbot-link[^\n]*\|[^\n]*grokbot-bridge[^\n]*\|/i,
-      "README.md must contain a markdown competitor comparison table comparing grokbot-link vs grokbot-bridge",
+      "README.md must not include a bulky competitor comparison table (keep comparisons in docs/MIGRATION.md)",
     );
-    assert.match(
-      readme,
-      /\|\s*:?-{3,}:?\s*\|/,
-      "README.md competitor comparison table must have valid markdown table alignment row",
-    );
-    assert.match(readme, /grok-bot-mcp/i, "README.md competitor table must cover grok-bot-mcp");
-    assert.match(readme, /call-grokbot/i, "README.md competitor table must cover call-grokbot");
 
     // Bearer crsr_ anti-401 guide
     assert.match(
@@ -1109,13 +1134,11 @@ describe("Security, Licensing, and OSS Quality Gates", () => {
     );
 
     // FAQ section with multiple natural-language H3 questions
-    const faqHeadingMatch = /^##\s+FAQ\b[^\n]*/m.exec(readme);
-    assert.ok(faqHeadingMatch, "README.md must contain a '## FAQ' section");
-    const faqBody = readme.slice(faqHeadingMatch.index);
-    const faqQuestions = faqBody.match(/^###\s+[^\n]+\?\s*$/gm) ?? [];
+    const enFaqBody = readme.slice(enFaqMatch.index);
+    const enFaqQuestions = enFaqBody.match(/^###\s+[^\n]+\?\s*$/gm) ?? [];
     assert.ok(
-      faqQuestions.length >= 4,
-      `README.md FAQ section must include at least 4 '### ...?' questions (found ${faqQuestions.length})`,
+      enFaqQuestions.length >= 4,
+      `README.md FAQ section must include at least 4 '### ...?' questions (found ${enFaqQuestions.length})`,
     );
 
     // Apache-2.0 license consistency (not MIT)
@@ -1126,22 +1149,106 @@ describe("Security, Licensing, and OSS Quality Gates", () => {
       "README.md must not claim MIT License",
     );
 
-    // Discovery & doc links in README must exist
+    // --- README.zh-CN.md (Simplified Chinese) feature-first & parity checks ---
+    assert.match(
+      readmeZh,
+      /^#\s+grokbot-link\b/m,
+      "README.zh-CN.md must have an H1 heading for grokbot-link",
+    );
+    assert.match(
+      readmeZh,
+      /\[English\]\((?:\.\/)?README\.md\)/,
+      "README.zh-CN.md must include a bilingual switcher linking to README.md",
+    );
+    assert.match(readmeZh, /assets\/demo\.svg/, "README.zh-CN.md must embed ./assets/demo.svg");
+    assert.match(
+      readmeZh,
+      /assets\/architecture\.png/,
+      "README.zh-CN.md must embed ./assets/architecture.png",
+    );
+
+    const zhHighlightsMatch = /^##\s+核心优势[^\n]*/m.exec(readmeZh);
+    const zhFeaturesMatch = /^##\s+核心功能[^\n]*/m.exec(readmeZh);
+    const zhQuickStartMatch = /^##\s+[^\n]*快速上手[^\n]*/m.exec(readmeZh);
+    const zhFaqMatch = /^##\s+常见问题[^\n]*/m.exec(readmeZh);
+
+    assert.ok(zhHighlightsMatch, "README.zh-CN.md must contain a '## 核心优势' section");
+    assert.ok(zhFeaturesMatch, "README.zh-CN.md must contain a '## 核心功能' section");
+    assert.ok(zhQuickStartMatch, "README.zh-CN.md must contain a Quick Start ('快速上手') section");
+    assert.ok(zhFaqMatch, "README.zh-CN.md must contain a '## 常见问题' FAQ section");
+    assert.ok(
+      zhHighlightsMatch.index < zhFeaturesMatch.index &&
+        zhFeaturesMatch.index < zhQuickStartMatch.index &&
+        zhQuickStartMatch.index < zhFaqMatch.index,
+      "README.zh-CN.md must follow feature-first order: 核心优势 -> 核心功能 -> 快速上手 -> 常见问题",
+    );
+
+    assert.doesNotMatch(
+      readmeZh,
+      /\|[^\n]*grokbot-link[^\n]*\|[^\n]*grokbot-bridge[^\n]*\|/i,
+      "README.zh-CN.md must not include a bulky competitor comparison table (keep comparisons in docs/MIGRATION.md)",
+    );
+
+    assert.match(
+      readmeZh,
+      /Bearer\s+crsr_/i,
+      "README.zh-CN.md must document 'Bearer crsr_' Routine Webhook authentication",
+    );
+    assert.match(
+      readmeZh,
+      /401/,
+      "README.zh-CN.md must include anti-401 Routine Webhook troubleshooting guidance",
+    );
+    assert.match(
+      readmeZh,
+      /api2\.cursor\.sh\/automations\/webhook/i,
+      "README.zh-CN.md must document exact api2.cursor.sh/automations/webhook endpoint",
+    );
+    assert.match(
+      readmeZh,
+      /whsec_/,
+      "README.zh-CN.md must contrast Bearer crsr_ against whsec_ Enterprise Inference Hooks",
+    );
+
+    const zhFaqBody = readmeZh.slice(zhFaqMatch.index);
+    const zhFaqQuestions = zhFaqBody.match(/^###\s+[^\n]+[？?]\s*$/gm) ?? [];
+    assert.ok(
+      zhFaqQuestions.length >= 4,
+      `README.zh-CN.md FAQ section must include at least 4 '### ...？' questions (found ${zhFaqQuestions.length})`,
+    );
+
+    assert.match(readmeZh, /Apache-2\.0/, "README.zh-CN.md must declare Apache-2.0 license");
+    assert.doesNotMatch(
+      readmeZh,
+      /License:\s*MIT\b|\bMIT License\b/i,
+      "README.zh-CN.md must not claim MIT License",
+    );
+
+    // Discovery & doc links in BOTH READMEs must exist on disk (including docs/MIGRATION.md)
     for (const relDoc of [
       "llms.txt",
       "llms-install.md",
       "server.json",
+      "docs/ARCHITECTURE.md",
+      "docs/API.md",
+      "docs/CLI.md",
       "docs/WEBHOOKS.md",
       "docs/SECURITY.md",
-      "docs/ARCHITECTURE.md",
+      "docs/MIGRATION.md",
     ]) {
       assert.ok(readme.includes(relDoc), `README.md must reference ${relDoc}`);
+      assert.ok(readmeZh.includes(relDoc), `README.zh-CN.md must reference ${relDoc}`);
       assert.equal(
         fs.existsSync(path.join(REPO_ROOT, relDoc)),
         true,
-        `File linked from README.md must exist: ${relDoc}`,
+        `File linked from READMEs must exist: ${relDoc}`,
       );
     }
+
+    // Verify docs/MIGRATION.md retains the bridge migration comparison matrix
+    assert.match(migrationDoc, /grokbot-bridge/i, "docs/MIGRATION.md must cover grokbot-bridge");
+    assert.match(migrationDoc, /grok-bot-mcp/i, "docs/MIGRATION.md must cover grok-bot-mcp");
+    assert.match(migrationDoc, /call-grokbot/i, "docs/MIGRATION.md must cover call-grokbot");
 
     // --- llms.txt GEO checks ---
     assert.match(llmsTxt, /^#\s+grokbot-link\b/m, "llms.txt must start with # grokbot-link");

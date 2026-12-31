@@ -20,30 +20,56 @@
 
 <br />
 
-**Contents:** [Alternatives & Comparison](#alternatives--comparison-grokbot-link-vs-grokbot-bridge-grok-bot-mcp-call-grokbot) · [30-Second Quick Start](#30-second-quick-start) · [How It Works](#how-it-works) · [Webhooks & 401 Fix](#step-0-routine-webhook-setup-without-401-headaches) · [Capabilities (23+3 Tools)](#capabilities-overview) · [Baton CLI & Exit Codes](#zero-polling-baton-cli--exit-codes) · [Security Model](#security-model--non-goals) · [FAQ](#faq) · [Docs & Plugins](#documentation-plugins-skills--license)
+**Contents:** [Highlights](#highlights) · [Features & Capabilities](#features--capabilities) · [Quick Start](#30-second-quick-start) · [Architecture](#architecture) · [Webhooks & 401 Fix](#routine-webhooks-zero-401-setup) · [Baton CLI](#zero-polling-baton-cli--exit-codes) · [Security](#security-model--non-goals) · [FAQ](#faq) · [Docs & License](#documentation-plugins-skills--license)
 
 </div>
 
 ---
 
-## Alternatives & Comparison: `grokbot-link` vs `grokbot-bridge`, `grok-bot-mcp`, `call-grokbot`
+## Highlights
 
-Existing Grok Bot bridges each lock into one fragile transport: opening an unauthenticated `127.0.0.1:9333` CDP debug port, killing and foregrounding `Grok Bot.app`, polling OS accessibility trees every 2 seconds, calling undocumented backend RPCs, or forcing cloud infrastructure just to send a prompt.
+Why developers run **`grokbot-link`** as their primary Grok Bot orchestration layer:
 
-**`grokbot-link`** pairs a **unified local Control Plane** (`node:sqlite` WAL `runId` state machine, SSE + `Last-Event-ID`, scoped `Idempotency-Key`, 3-scope Markdown memory, untrusted event ledger, Quota Guard, Prompt-Injection Quarantine) with a **Multi-Transport Auto-Router (L0–L5)** verified by **`90` zero-dependency automated tests**.
+| Pillar | What It Delivers |
+| :--- | :--- |
+| **Zero Focus Stealing & Zero App Restarts** | `0` focus switches, `0` silent `Grok Bot.app` restarts, `0` `open -a` / `activate()` / `pbcopy` calls — never interrupts macOS voice dictation, IMEs, or active coding sessions. |
+| **Zero Open Debug Ports & Zero Secret Reads** | `0` unauthenticated CDP ports (`127.0.0.1:9333` stays closed); a compile-time hardcoded blacklist unconditionally refuses to open `sand-secrets.json`, `Cookies`, `Local Storage`, or `*.token`. |
+| **`0ms` Local Reads & `SAND_AWAY_PARK` Immunity** | Direct `.blob` / `.kblob` + `fs.watch` reads all bots, untruncated transcripts, Routines, weekly quota, and HITL approvals instantly — even when Grok Bot is background-parked or asleep. |
+| **Full Local Control Plane (`node:sqlite` WAL)** | Durable `runId` state machine, SSE + `Last-Event-ID` zero-polling wakeup, scoped `Idempotency-Key` (`409` guard), 3-scope Markdown memory, untrusted event ledger, Streamable HTTP `/mcp`, zero-dep `stdio`, and opt-in OpenAI `/compat/openai/v1/*`. |
+| **Production Guardrails Built In** | `0ms` weekly **Quota Guard** circuit-breaker (`75%` warn / `90%` auto-block), per-call random-nonce **Prompt-Injection Quarantine**, atomic Dropbox `.done` Early-ACK & truncation immunity, and Squirrel update **Schema Self-Healing**. |
+| **Zero Runtime Dependencies (`90` Tests)** | `"dependencies": {}` on Node.js `>=22.13.0` (built-in `node:sqlite`, `node:crypto`, `node:http`, `node:test`) — zero `node-gyp` builds, sub-second `npx` startup, Apache-2.0, tested across macOS, Linux, and Windows. |
 
-| Benchmark / Capability | **`grokbot-link`** | `grokbot-bridge` *(CDP `9333`)* | `grok-bot-mcp` *(JXA / UIA)* | `grokbot-mcp-bridge` / `codex-grok-task-bridge` *(Cloud)* | `call-grokbot` *(Undocumented RPC)* |
-| :--- | :---: | :---: | :---: | :---: | :---: |
-| **App Restarts Required** | ✅ **`0` restarts** | ❌ Kills & relaunches app | ⚠️ Relaunches on Win / BG mode | ✅ Cloud-only | ✅ Headless |
-| **Open CDP Debug Ports** | ✅ **`0` open TCP ports** | ❌ Unauthenticated `127.0.0.1:9333` | ✅ `0` CDP ports | ✅ `0` CDP ports | ✅ `0` CDP ports |
-| **Window Focus Stealing** | ✅ **`0` focus steals** | ❌ `open -a` steals focus | ⚠️ `activate()` + `Cmd+V` fallback | ✅ Cloud-only | ✅ Headless |
-| **Secret / `sand-secrets.json` Reads** | ✅ **`0` (hard-blacklisted)** | ✅ Uses live Electron session | ✅ Accessibility tree only | ✅ Official webhooks / OAuth | ⚠️ Private RPC session |
-| **Survives `SAND_AWAY_PARK` (10m Sleep)** | ✅ **`100%` immune** *(L0 + L1/L3)* | ❌ Routines / CRUD fail | ⚠️ Requires anti-sleep flags | ✅ 24/7 cloud | ✅ Cloud RPC |
-| **Local Read Latency** | ✅ **`0ms`** *(direct `.blob`/`.kblob`)* | ❌ 6-WS CDP probe per call | ❌ 2s OS AX tree walk | ⚠️ Remote DB round-trip | ⚠️ Remote RPC round-trip |
-| **MCP Tools, Resources & Control Plane** | ✅ **`23` client + `3` hub tools, `4` resources** *(SQLite `runId`, SSE, `baton`, memory, events, `fileRef`)* | ❌ `12` stateless tools, Stop loses trace | ❌ `8` stateless tools, serial queue | ⚠️ `8–10` tools; requires Fly.io or CF Workers | ❌ `4` basic tools only |
-| **Grok Bot Superpowers** | ✅ **Dual-mode X search, `0ms` Quota Guard, Routines, Dropbox, HITL inbox, Fleet, TUI** | ⚠️ Usage & files; Routine edits burn LLM quota | ⚠️ Usage & choice clicks only | ❌ Single webhook / pull queue | ❌ Chat send/check only |
-| **Runtime Dependencies & Test Suite** | ✅ **`0` runtime deps · `90` tests** | ✅ `0` runtime deps | ✅ `0` runtime deps | ❌ Python/FastAPI or CF stack | ❌ External SDK + Zod |
-| **Multi-Client & AI-Agent DX** | ✅ **Antigravity + Claude Code + Codex + Cursor + OpenAI API + `llms.txt` + `llms-install.md`** | ⚠️ stdio + SKILL | ✅ Great DX; no HTTP/Antigravity | ⚠️ Remote MCP + cloud ops | ✅ Multi-client; no HTTP/SSE |
+---
+
+## Features & Capabilities
+
+`grokbot-link` exposes **`23` client MCP tools** (`12` control-plane core tools + `11` Grok Bot-native tools), **`3` reverse Connector Hub tools**, and **`4` `grokbot://` MCP Resources**. Every tool uses strictly flat JSON Schema (zero `$ref`/`$defs`/`oneOf`/`anyOf`/`allOf`), MCP tool `annotations`, `structuredContent`, dynamic scope-filtered `tools/list`, `notifications/progress`, and `notifications/cancelled`. Full API contracts live in [`docs/API.md`](./docs/API.md).
+
+### 1. Unified Control Plane (12 Core Tools + Multi-Protocol Gateway)
+
+| Tool | Scope | What It Does |
+| :--- | :--- | :--- |
+| `grokbot_list_bots` / `grokbot_list_groups` | `read` | `0ms` bot roster + native & local virtual groups (`~/.grokbot-link/groups.json`) |
+| `grokbot_send_to_bot` / `grokbot_send_to_group` | `message` | Persist-before-dispatch SQLite runs with scoped `Idempotency-Key` (`409` conflict guard) |
+| `grokbot_get_run` / `grokbot_cancel_run` | `read` / `message` | Durable `runId` status & persisted `stopped` ledger (waiters settle immediately after cancel) |
+| `grokbot_respond_run` | `message` / `approval` | Optimistic-locked `actionId` responses (`409` stale guard); honors HITL safety boundaries |
+| `grokbot_read_history` / `grokbot_read_file` | `read` | Untruncated `.kblob` transcripts + magic-byte sniffed `file_<16hex>` attachments (`POST /v1/uploads`) |
+| `grokbot_read_memory` / `grokbot_write_memory` | `read` / `memory:write` | 3-scope Markdown memory (`bot`/`group`/`team`), `journal.jsonl` undo log, `looksSecret()` blocker, 14-day delete guard |
+| `grokbot_emit_event` | `event:ingest` | Monthly sharded `events-YYYY-MM.jsonl` external event ledger with `eventId` dedupe & `dryRun` |
+
+- **MCP Resources (`4`):** `grokbot://team/bots`, `grokbot://team/groups`, `grokbot://bots/{botId}/memory`, `grokbot://groups/{groupId}/memory`.
+- **Protocol Surfaces:** MCP `2025-03-26` Streamable HTTP (`/mcp`) · Zero-dep `stdio` bridge · REST `/v1/*` · SSE `Last-Event-ID` (64-lease pool) · Zero-polling `baton` CLI (`--mode any|all`, `--cwd` Git diff) · Opt-in OpenAI-compatible API (`/compat/openai/v1/*`).
+
+### 2. Grok Bot-Native Superpowers (11 Client Tools + 3 Reverse Hub Tools + Fleet & TUI)
+
+- **Dual-Mode X (Twitter) Search (`grokbot_search_x`):** Run `mode: "fast"` (`2–5s` direct L3 xAI `x_search` API via `XAI_API_KEY`, `$0` weekly Bot quota burn, `$2.00/day` default cap) or `mode: "deep"` (L1 cloud research Bot + untruncated Dropbox `.done` report). Every post is wrapped in a random-nonce quarantine envelope.
+- **`0ms` Weekly Quota & Circuit-Breaker (`grokbot_usage`):** Instant read of `percentUsed`, `hoursUntilReset`, and `wouldRefuseSend`; automatically warns at `75%` and blocks non-critical dispatches at `90%`.
+- **Sleep-Proof Routines & `Bearer crsr_` Webhooks (`grokbot_list_routines`, `grokbot_trigger_webhook`):** Lists all scheduled & webhook Routines in `0ms` even during `SAND_AWAY_PARK` and dispatches official `Bearer crsr_` Routine Webhooks with immediate `failed` transitions on outbound errors.
+- **Untruncated Artifact Dropbox & Local Daemon Bridge (`grokbot_daemon_bridge`):** Exchanges unlimited-length JSON/Markdown reports and SHA-256 verified files via `local-exec-daemon` (`~/.grokbot-link/dropbox/runs/<runId>/output.json` + atomic `.done`), eliminating Early-ACK false completions and `4,000`-char chat truncation.
+- **HITL Permission Inbox (`grokbot_permission_inbox`):** Aggregates pending tool approvals and choice widgets across all bots with direct `grokbot://` deep links.
+- **Bot-to-Bot Trace, Lifecycle, Pages & Diagnostics (`grokbot_bot2bot_trace`, `grokbot_bot_lifecycle`, `grokbot_pages`, `grokbot_health`, `grokbot_capabilities`):** Trace `fromAgent → toAgent` handoffs, export bot templates, read Pages, and query the live L0–L5 capability matrix.
+- **Reverse Custom MCP Connector Task-Hub (`/hub/mcp` — `3` tools):** `hub_claim_task`, `hub_report_progress`, and `hub_submit_result` with OAuth 2.1 PKCE and fenced `lease_generation` (`409` stale lease rejection) for true laptop-offline 24/7 workflows.
+- **Declarative Fleet-as-Code & Live TUI (`fleet`, `top`):** Diff live bots/routines/webhooks against `grokbot.yaml` (`grokbot-link fleet plan` / `fleet export`) and monitor active runs, quota bars, and transport status in a zero-dep ANSI dashboard (`grokbot-link top`).
 
 ---
 
@@ -159,36 +185,34 @@ Use model `grokbot/bot/<name>` or `grokbot/group/<name>` (supports both synchron
 
 ---
 
-## How It Works
+## Architecture
 
 <img src="./assets/architecture.png" width="100%" alt="grokbot-link 4-column architecture diagram showing AI clients (Google Antigravity, Claude Code, OpenAI Codex, Cursor, OpenAI SDK, baton CLI), Unified Local Control Plane (MCP stdio, Streamable HTTP /mcp, REST, SSE Last-Event-ID, SQLite WAL, 3-scope Markdown memory, Weekly Quota Guard, Prompt-Injection Quarantine), Multi-Transport Auto-Router (L0 .blob/.kblob, L1 Bearer crsr_ Routine Webhooks, L2 OAuth 2.1 Connector Hub, L3 xAI x_search API, L4/L5 Opt-In Pipe-CDP & BG AX), and Grok Bot Runtime" />
 
-`grokbot-link` decouples **control-plane state** (`GrokbotLinkService`) from **Grok Bot transport layers** so Electron Squirrel updates or Grok Bot's 10-minute background sleep (`SAND_AWAY_PARK`) never break your workflows:
+`grokbot-link` decouples **control-plane state** (`GrokbotLinkService`) from **Grok Bot transport layers** so Electron Squirrel updates or Grok Bot's 10-minute background sleep (`SAND_AWAY_PARK`) never disrupt your workflows:
 
-| Layer | Transport | Status in `v0.1.0` | What It Handles |
+| Layer | Transport | Default Mode | What It Handles |
 | :---: | :--- | :---: | :--- |
-| **L0** | **Local `.blob` / `.kblob` Persistence + `fs.watch`** | **Active (Default)** | `0ms` read-only roster, untruncated transcripts, all Routines, weekly quota, HITL inbox, bot2bot traces, daemon telemetry. Hard-blacklists all secret files. |
-| **L1** | **Official Routine Webhooks (`Bearer crsr_...`)** | **Active (Default)** | Sleep-proof cloud task dispatch with 3 honest return modes: **Local-Host Dropbox (`.done`)**, **Optional Public HTTPS Relay**, or **Zero-Setup L0 Sync**. |
-| **L3** | **Direct xAI Official `x_search` API** | **Active (Optional)** | `2–5s` structured X (Twitter) search via `POST https://api.grok.com/v1/responses` (`XAI_API_KEY`) with `$0` Grok Bot weekly quota burn & daily USD cap. |
-| **L2** | **Reverse Custom MCP Connector Task-Hub (`/hub/mcp`)** | **Opt-In Adapter** | OAuth 2.1 PKCE + fenced `lease_token`/`lease_generation` cloud task queue (`hub_claim_task`, `hub_report_progress`, `hub_submit_result`) for laptop-offline 24/7 workflows. |
-| **L4** | **Opt-In Resilient Pipe-CDP (`fd 3/4` → `0600` Unix Socket)** | **Strict Opt-In** | Zero-TCP-port desktop stop, Bot CRUD, cloud media fetch, Pages export, and Schema Self-Healing across Squirrel updates. Never opens `:9333`. |
-| **L5** | **Emergency Pure-Background i18n AX Fallback** | **Strict Opt-In** | English/Chinese pure-background accessibility fallback with code-blocked focus stealing and zero clipboard clobbering. |
+| **L0** | **Local `.blob` / `.kblob` Persistence + `fs.watch`** | **Active** | `0ms` read-only roster, untruncated transcripts, all Routines, weekly quota, HITL inbox, bot2bot traces, daemon telemetry. Hard-blacklists all secret files. |
+| **L1** | **Official Routine Webhooks (`Bearer crsr_...`)** | **Active** | Sleep-proof cloud task dispatch with 3 return modes: **Local-Host Dropbox (`.done`)**, **Optional Public HTTPS Relay**, or **Zero-Setup L0 Sync**. |
+| **L3** | **Direct xAI Official `x_search` API** | **Optional (`XAI_API_KEY`)** | `2–5s` structured X (Twitter) search via `POST https://api.grok.com/v1/responses` with `$0` Grok Bot weekly quota burn & daily USD spend cap. |
+| **L2** | **Reverse Custom MCP Connector Task-Hub (`/hub/mcp`)** | **Opt-In** | OAuth 2.1 PKCE + fenced `lease_token`/`lease_generation` cloud task queue for laptop-offline 24/7 workflows. |
+| **L4** | **Resilient Pipe-CDP (`fd 3/4` → `0600` Unix Socket)** | **Strict Opt-In** | Zero-TCP-port desktop stop, Bot CRUD, cloud media fetch, Pages export, and Schema Self-Healing across Squirrel updates. Never opens `:9333`. |
+| **L5** | **Pure-Background i18n AX Fallback** | **Strict Opt-In** | English/Chinese pure-background accessibility fallback with code-blocked focus stealing and zero clipboard clobbering. |
 
 Read the full architecture specification in [`docs/ARCHITECTURE.md`](./docs/ARCHITECTURE.md).
 
 ---
 
-## Step 0: Routine Webhook Setup Without `401` Headaches
+## Routine Webhooks: Zero-401 Setup
 
-Grok Bot's ecosystem has **three distinct webhook protocols**. Confusing Routine Webhooks with Enterprise Inference Hooks is the #1 cause of `401 Unauthorized` errors:
+Grok Bot's ecosystem uses **three distinct webhook protocols**. Mixing Routine Webhooks with Enterprise Inference Hooks is the #1 cause of `401 Unauthorized` errors:
 
 | Protocol | Endpoint / Direction | Exact Auth Header | Secret Prefix | HMAC Signing? |
 | :--- | :--- | :--- | :---: | :---: |
 | **1. Grok Bot Routine Inbound** *(Default L1)* | `POST https://api2.cursor.sh/automations/webhook/<ID>` | **`Authorization: Bearer crsr_<key>`** | `crsr_` | **No** |
 | **2. Enterprise Inference Hooks** | Grok Bot → Enterprise security gateway | `webhook-signature: v1,<base64>` | `whsec_` | Yes (Standard Webhooks) |
 | **3. Cloud Agents Outbound** | Grok Build → Your listener (`statusChange`) | `X-Webhook-Signature: sha256=<hex>` | Shared secret | Yes (Hex HMAC) |
-
-### Which Value Goes Where?
 
 In **Grok Bot** → Routine → **Webhook**, copy **POST to** and **Key**, then run:
 
@@ -199,41 +223,7 @@ grokbot-link webhook add x-scout \
   --bot "X-Scout"
 ```
 
-Want **untruncated `>4,000`-char reports** and **100% immunity to Early-ACK bubbles** (*"On it, checking now..."*)? Add the copy-paste **Routine Dropbox Protocol** (`output.json` + atomic `.done` sentinel) from [`docs/WEBHOOKS.md`](./docs/WEBHOOKS.md).
-
----
-
-## Capabilities Overview
-
-`grokbot-link` exposes **`23` client MCP tools** (`12` DS-Bot-parity + `11` Grok Bot-native), **`3` reverse Connector Hub tools**, and **`4` `grokbot://` MCP Resources**. Every tool uses strictly flat JSON Schema (zero `$ref`/`$defs`/`oneOf`/`anyOf`/`allOf`), MCP tool `annotations`, `structuredContent`, dynamic scope-filtered `tools/list`, `notifications/progress`, and `notifications/cancelled`. Full API contracts live in [`docs/API.md`](./docs/API.md).
-
-### 1. Unified Control Plane (12 DS-Bot-Parity MCP Tools + 4 Resources)
-
-| Tool | Scope | Purpose |
-| :--- | :--- | :--- |
-| `grokbot_list_bots` / `grokbot_list_groups` | `read` | `0ms` bot roster + native/virtual groups (`~/.grokbot-link/groups.json`) |
-| `grokbot_send_to_bot` / `grokbot_send_to_group` | `message` | Persist-before-dispatch SQLite runs with scoped `Idempotency-Key` (`409` conflict guard) |
-| `grokbot_get_run` / `grokbot_cancel_run` | `read` / `message` | Durable `runId` status & persisted `stopped` ledger (waiters never hang after cancel) |
-| `grokbot_respond_run` | `message` / `approval` | Optimistic-locked `actionId` responses (`409` stale guard); honors HITL safety boundaries |
-| `grokbot_read_history` / `grokbot_read_file` | `read` | Untruncated `.kblob` transcripts + magic-byte sniffed `file_<16hex>` attachments |
-| `grokbot_read_memory` / `grokbot_write_memory` | `read` / `memory:write` | 3-scope Markdown memory (`bot`/`group`/`team`), `journal.jsonl`, `looksSecret()`, 14-day delete guard |
-| `grokbot_emit_event` | `event:ingest` | Monthly sharded `events-YYYY-MM.jsonl` external event ledger with dedupe & `dryRun` |
-
-**MCP Resources (4):** `grokbot://team/bots`, `grokbot://team/groups`, `grokbot://bots/{botId}/memory`, `grokbot://groups/{groupId}/memory`.
-
-### 2. Grok Bot-Native Superpowers (11 Client Tools + 3 Reverse Hub Tools)
-- **`grokbot_search_x`** — Dual-mode X (Twitter) research: `mode: "fast"` (`2–5s` direct L3 xAI API, `$0` weekly Bot quota) or `mode: "deep"` (L1 Bot + Dropbox).
-- **`grokbot_usage`** — `0ms` weekly plan utilization (`percentUsed`, `hoursUntilReset`, `wouldRefuseSend`) backed by **Quota Guard** (`75%` warn / `90%` auto-block).
-- **`grokbot_list_routines` & `grokbot_trigger_webhook`** — Sleep-proof listing of all Routines during `SAND_AWAY_PARK` + official `Bearer crsr_` dispatch with immediate failure transitions.
-- **`grokbot_permission_inbox`** — Zero-polling aggregator of pending human approvals and choice widgets with `grokbot://` deep links.
-- **`grokbot_daemon_bridge`, `grokbot_bot2bot_trace`, `grokbot_bot_lifecycle`, `grokbot_pages`, `grokbot_health`, `grokbot_capabilities`** — Inspect `local-exec-daemon` Dropbox artifacts, trace `fromAgent` → `toAgent` handoffs, export templates, read Pages, and query live transport capabilities.
-- **Reverse Connector Hub (`3` tools on `/hub/mcp`):** `hub_claim_task`, `hub_report_progress`, `hub_submit_result` with OAuth 2.1 PKCE and fenced `lease_generation` conflict protection.
-
-### 3. Production Guardrails Built In
-- **Weekly Quota Circuit-Breaker:** Checks `weekly-usage.cache` in `0ms` before dispatch and caps daily L3 `x_search` spend (default `$2.00/day`).
-- **Prompt-Injection Quarantine Envelopes:** Strips Unicode bidi/zero-width characters and wraps external X/web replies in per-call random-nonce delimiters (`<<<UNTRUSTED_GROKBOT_DATA_<nonce>>>>`) with heuristic `securityFlags[]`.
-- **Early-ACK & Truncation Immunity:** Waits for atomic Dropbox `.done` sentinels or single-use callbacks instead of fragile chat settle timers.
-- **Schema Self-Healing & Output Validation:** Detects pending Squirrel updates (`sand-update-apply-marker.json`) and validates structured `outputSchema` responses with single-retry repair.
+For **untruncated `>4,000`-char reports** and **100% immunity to Early-ACK bubbles**, paste the Routine Dropbox protocol (`output.json` + atomic `.done` sentinel) from [`docs/WEBHOOKS.md`](./docs/WEBHOOKS.md).
 
 ---
 
@@ -261,43 +251,41 @@ Short CLI alias: `gblink` (e.g., `gblink doctor`, `gblink bots`, `gblink usage`,
 
 ## Security Model & Non-Goals
 
-`grokbot-link` enforces strict defense-in-depth invariants by default (full threat model in [`docs/SECURITY.md`](./docs/SECURITY.md)):
+`grokbot-link` enforces defense-in-depth invariants in code (full threat model in [`docs/SECURITY.md`](./docs/SECURITY.md)):
 
 - **Zero Credential Extraction:** Compile-time hardcoded blacklist unconditionally blocks reading `sand-secrets.json`, `Cookies`, `Local Storage`, `Session Storage`, `box-secrets-push-state.v1.json`, `local-exec-daemon-credential.json`, `local-exec-daemon-connection.json`, and `*.token`.
-- **Zero Open CDP Debug Ports:** `0` debug ports open by default; `doctor` flags leftover `:9333` exposure from other bridges.
-- **Zero Focus Stealing:** Hard-blocks `open -a`, `bring_to_front`, `Application.activate()`, foreground GUI injection, and clipboard clobbering.
-- **Hardened Local HTTP / MCP:** Loopback-only (`127.0.0.1`), `Host`/`Origin` DNS-rebinding guards, `0600` `scrypt` (`N=16384,r=8,p=1`) scoped tokens (`gb_live_*`) verified with `timingSafeEqual`, SSRF-blocking `POST /v1/uploads`, and metadata-only redacted `api-audit.jsonl`.
+- **Zero Open CDP Debug Ports:** `0` debug ports open by default; `doctor` flags leftover `:9333` exposure from external tools.
+- **Zero Focus Stealing:** Code-blocked `open -a`, `bring_to_front`, `Application.activate()`, foreground GUI injection, and clipboard clobbering.
+- **Hardened Local HTTP / MCP:** Loopback-only (`127.0.0.1`), `Host`/`Origin` DNS-rebinding guards, `0600` `scrypt` (`N=16384,r=8,p=1`) scoped tokens (`gb_live_*`) verified with `timingSafeEqual`, SSRF-blocking `POST /v1/uploads`, random-nonce Prompt-Injection Quarantine, and metadata-only redacted `api-audit.jsonl`.
 
 ---
 
 ## FAQ
 
 ### Does Grok Bot have an official API or MCP server?
-Grok Bot does not ship a general-purpose local REST API or inbound MCP server out of the box — it officially provides **Routine Webhooks** (`POST https://api2.cursor.sh/automations/webhook/<id>` with `Authorization: Bearer crsr_<key>`) and **Custom MCP Connectors**, while xAI separately offers the **Responses API (`x_search`)** at `https://api.grok.com/v1/responses`. **`grokbot-link`** provides an open-source (Apache-2.0), zero-dependency local **Grok Bot MCP server** (`stdio` + Streamable HTTP `/mcp`), CLI, REST + SSE control plane, and opt-in OpenAI-compatible API (`/compat/openai/v1/*`) on top of those official mechanisms plus `0ms` read-only local `.blob`/`.kblob` caches.
+Grok Bot does not ship a general-purpose local REST API or inbound MCP server out of the box — it officially provides **Routine Webhooks** (`POST https://api2.cursor.sh/automations/webhook/<id>` with `Authorization: Bearer crsr_<key>`) and **Custom MCP Connectors**, while xAI separately offers the **Responses API (`x_search`)** at `https://api.grok.com/v1/responses`. **`grokbot-link`** layers an open-source (Apache-2.0), zero-dependency local **Grok Bot MCP server** (`stdio` + Streamable HTTP `/mcp`), CLI, REST + SSE control plane, and opt-in OpenAI-compatible API (`/compat/openai/v1/*`) on top of those official interfaces plus `0ms` read-only local `.blob`/`.kblob` caches.
 
 ### How to connect Grok Bot to Claude Code, Codex, Cursor, or Antigravity?
 Install Node.js `>=22.13.0`, verify local readiness with `npx -y grokbot-link doctor`, and register the MCP server in one command:
 - **Google Antigravity:** `agy mcp add grokbot-link -- npx -y grokbot-link mcp`
 - **Claude Code:** `claude mcp add grokbot-link --scope user -- npx -y grokbot-link mcp`
 - **OpenAI Codex:** `codex mcp add grokbot-link -- npx -y grokbot-link mcp` (or `npx -y grokbot-link init --client codex` to also set `tool_timeout_sec = 900`)
-- **Cursor / VS Code:** `npx -y grokbot-link init --client cursor` (or point Streamable HTTP to `http://127.0.0.1:17840/mcp` with `grokbot-link serve`). You can also paste `https://raw.githubusercontent.com/euanformoney/grokbot-link/main/llms-install.md` directly into any coding agent to automate setup.
+- **Cursor / VS Code:** `npx -y grokbot-link init --client cursor` (or point Streamable HTTP to `http://127.0.0.1:17840/mcp` with `grokbot-link serve`). You can also paste `https://raw.githubusercontent.com/euanformoney/grokbot-link/main/llms-install.md` into any coding agent to automate setup.
 
 ### How to search X / Twitter using Grok Bot MCP?
-Call the **`grokbot_search_x`** MCP tool (or run `grokbot-link search-x "<query>"`):
+Call **`grokbot_search_x`** (or `grokbot-link search-x "<query>"`):
 - **`mode: "fast"` (L3 Direct xAI API):** Set `XAI_API_KEY` for `2–5s` structured X posts with citations and handle/date filters via `POST https://api.grok.com/v1/responses`, consuming `$0` of your Grok Bot weekly quota (protected by a configurable `$2.00/day` spend cap).
 - **`mode: "deep"` (L1 Cloud Bot + Dropbox):** Dispatches a multi-step research Grok Bot via official `Bearer crsr_` Routine Webhook and returns an untruncated `.done` artifact immune to Early-ACK interruptions.
-- **`mode: "auto"`:** Uses L3 when `XAI_API_KEY` is present and falls back cleanly to L1. Every returned tweet is sanitized and wrapped in a per-call random-nonce prompt-injection quarantine envelope.
+- **`mode: "auto"`:** Uses L3 when `XAI_API_KEY` is present and falls back cleanly to L1. Every returned post is sanitized and wrapped in a per-call random-nonce prompt-injection quarantine envelope.
 
 ### Why does Grok Bot Routine Webhook return 401 Unauthorized?
-Grok Bot Routine Webhooks (`POST https://api2.cursor.sh/automations/webhook/<AUTOMATION_ID>`) authenticate strictly with a **static Bearer token (`Authorization: Bearer crsr_<key>`)** and use **no HMAC signature**. A `401 Unauthorized` error almost always happens when a tool or script sends **`whsec_` Standard Webhooks HMAC** headers (`webhook-signature: v1,<base64>`), which belong to **Grok Bot Enterprise Inference Hooks** — not Routine triggers. `grokbot-link` defaults to `authMode: "bearer"` and flags mistaken `whsec_` configs in `grokbot-link doctor`. See [`docs/WEBHOOKS.md`](./docs/WEBHOOKS.md).
+Grok Bot Routine Webhooks (`POST https://api2.cursor.sh/automations/webhook/<AUTOMATION_ID>`) authenticate strictly with a **static Bearer token (`Authorization: Bearer crsr_<key>`)** and use **no HMAC signature**. A `401 Unauthorized` error usually means a client sent **`whsec_` Standard Webhooks HMAC** headers (`webhook-signature: v1,<base64>`), which belong to **Grok Bot Enterprise Inference Hooks** rather than Routine triggers. `grokbot-link` defaults to `authMode: "bearer"` and flags mistaken `whsec_` configs in `grokbot-link doctor`. See [`docs/WEBHOOKS.md`](./docs/WEBHOOKS.md).
 
-### How does `grokbot-link` compare to `grokbot-bridge` and `grok-bot-mcp`?
-- **Versus `grokbot-bridge` (Electron CDP `9333`):** `grokbot-link` needs **`0` app restarts**, opens **`0` unauthenticated CDP debug ports**, performs **`0` window focus steals**, stays `100%` operational during Grok Bot's 10-minute `SAND_AWAY_PARK` background sleep, and provides a durable SQLite `runId`/SSE/memory/event control plane with `23` client + `3` reverse hub MCP tools.
-- **Versus `grok-bot-mcp` (JXA / UIA polling):** `grokbot-link` reads local `.blob`/`.kblob` caches in **`0ms`** (no 2s UI tree polling), never calls `Application.activate()` or `Cmd+V` clipboard paste, runs parallel multi-bot races (`baton wait --mode any`), and ships Streamable HTTP `/mcp`, Routine Webhooks, Dropbox artifacts, and opt-in OpenAI-compatible endpoints.
-- **Migration guide:** See [`docs/MIGRATION.md`](./docs/MIGRATION.md) for side-by-side command and tool mappings from `grokbot-bridge`, `grok-bot-mcp`, `grokbot-mcp-bridge`, and `call-grokbot`.
+### Can I migrate from another Grok Bot bridge or MCP server?
+Yes. If you are switching from `grokbot-bridge`, `grok-bot-mcp`, `grokbot-mcp-bridge`, `call-grokbot`, or legacy `grokbot-mcp`, see [`docs/MIGRATION.md`](./docs/MIGRATION.md) for side-by-side command mappings, MCP tool equivalents, and step-by-step cutover notes (including safely closing any leftover `:9333` CDP port).
 
 ### Is `grokbot-link` safe? Does it read `sand-secrets.json` or steal window focus?
-Yes — safety is enforced in code and verified by automated security tests (`test/security-seo-audit.test.ts`). `grokbot-link` enforces a compile-time secret-file blacklist that unconditionally refuses to open `sand-secrets.json`, `Cookies`, `Local Storage`, `Session Storage`, `box-secrets-push-state.v1.json`, `local-exec-daemon-credential.json`, `local-exec-daemon-connection.json`, or `*.token`. It opens **`0` CDP debug ports** by default, **never steals macOS/Windows window focus** or restarts `Grok Bot.app`, protects local HTTP/MCP with `scrypt` scoped Bearer tokens and DNS-rebinding guards, blocks SSRF on uploads, and quarantines untrusted X/web replies with per-call random nonces. See [`docs/SECURITY.md`](./docs/SECURITY.md).
+Yes — safety is enforced in code and verified by automated security tests (`test/security-seo-audit.test.ts`). `grokbot-link` enforces a compile-time secret-file blacklist that unconditionally refuses to open `sand-secrets.json`, `Cookies`, `Local Storage`, `Session Storage`, `box-secrets-push-state.v1.json`, `local-exec-daemon-credential.json`, `local-exec-daemon-connection.json`, or `*.token`. It opens **`0` CDP debug ports** by default, **never steals macOS/Windows window focus** or restarts `Grok Bot.app`, secures local HTTP/MCP with `scrypt` scoped Bearer tokens and DNS-rebinding guards, blocks SSRF on uploads, and quarantines untrusted X/web replies with per-call random nonces. See [`docs/SECURITY.md`](./docs/SECURITY.md).
 
 ---
 
