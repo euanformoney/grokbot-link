@@ -1995,6 +1995,11 @@ export class L5AxBackgroundTransport implements TransportAdapter {
           sessionId,
           `composer(${botName})`,
           options.signal,
+          {
+            pid: win.pid,
+            windowId: win.window_id,
+            query: composerQuery,
+          },
         );
         await this.sleepFn(350, options.signal);
 
@@ -2590,6 +2595,7 @@ export class L5AxBackgroundTransport implements TransportAdapter {
     sessionId: string,
     label: string,
     signal?: AbortSignal,
+    verifyReadback?: { pid: number; windowId: number; query: string },
   ): Promise<AxTextInputResult> {
     // Attempt 1: Pure AX `set_value`
     const setRes = await this.callCuaRaw(
@@ -2603,12 +2609,50 @@ export class L5AxBackgroundTransport implements TransportAdapter {
     );
     if (setRes.exitCode === 0 && !extractCuaRefusal(setRes.data)) {
       const committed = setRes.data.committed;
-      // Only trust `set_value` when driver explicitly confirms commit (or omits committed on legacy versions with ok=true)
+      const effect = setRes.data.effect;
+      // Trust `set_value` when driver explicitly confirms commit (or legacy response without unverifiable flag)
       if (
         committed === "committed" ||
-        (committed === undefined && setRes.data.ok !== false)
+        (committed === undefined &&
+          effect !== "unverifiable" &&
+          setRes.data.ok !== false)
       ) {
         return { method: "ax_set_value", chunks: 1 };
+      }
+
+      // On Electron/web AX surfaces, cua-driver reports `unverifiable` even when AX set_value
+      // wrote the full string. Re-observe the AX tree directly before falling back.
+      if (verifyReadback) {
+        await this.sleepFn(150, signal);
+        const { nodes: verifyNodes } = await this.queryTree(
+          verifyReadback.pid,
+          verifyReadback.windowId,
+          sessionId,
+          verifyReadback.query,
+          { maxElements: 100, signal },
+        );
+        const trimmed = text.trim();
+        const head = trimmed.slice(0, Math.min(40, trimmed.length));
+        const tail = trimmed.slice(Math.max(0, trimmed.length - 32));
+        const confirmed = verifyNodes.some((n) => {
+          const role = (n.role ?? "").toLowerCase();
+          if (
+            role !== "axtextarea" &&
+            role !== "axtextfield" &&
+            role !== "axcombobox"
+          ) {
+            return false;
+          }
+          const val = (n.value ?? "").trim();
+          return (
+            val.length > 0 &&
+            val.includes(head) &&
+            val.includes(tail)
+          );
+        });
+        if (confirmed) {
+          return { method: "ax_set_value", chunks: 1 };
+        }
       }
     }
 
