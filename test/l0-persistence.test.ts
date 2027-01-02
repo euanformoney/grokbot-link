@@ -15,6 +15,7 @@ import {
   decodeUnpaddedBase32,
   isForbiddenSecretPath,
   isLikelyEarlyAckText,
+  normalizeTranscriptEntry,
   parseBlobFile,
   parseKblobContent,
   resolveSafeSubpath,
@@ -909,5 +910,223 @@ describe("L0 strict refusal to read forbidden secret paths", () => {
       false,
       "Zero forbidden decoy secret bytes may ever be read or leaked by L0",
     );
+  });
+});
+
+describe("L0 native group speaker metadata preservation", () => {
+  it("preserves author, senderBotId, and authorName from entry or entry.message without breaking single-bot entries", () => {
+    // 1. Speaker metadata on outer entry (missing `author` -> populated from authorName)
+    const fromEntry = normalizeTranscriptEntry(
+      {
+        id: "grp-msg-1",
+        seq: 1,
+        kind: "send-message",
+        senderBotId: "bot-xscout-0002",
+        authorName: "X-Scout",
+        timestampMs: 1_760_000_001_000,
+        message: {
+          type: "text",
+          content: "First group speaker reply.",
+        },
+      },
+      0,
+    );
+    assert.equal(fromEntry.role, "assistant");
+    assert.equal(fromEntry.author, "X-Scout");
+    assert.equal(fromEntry.metadata?.senderBotId, "bot-xscout-0002");
+    assert.equal(fromEntry.metadata?.authorName, "X-Scout");
+    assert.equal(fromEntry.text, "First group speaker reply.");
+
+    // 2. Speaker metadata nested on `entry.message` (with explicit `author`)
+    const fromInnerMessage = normalizeTranscriptEntry(
+      {
+        id: "grp-msg-2",
+        seq: 2,
+        kind: "send-message",
+        timestampMs: 1_760_000_002_000,
+        message: {
+          type: "text",
+          author: "Deep Researcher",
+          senderBotId: "bot-research-0003",
+          authorName: "Deep Researcher",
+          content: "Second group speaker reply.",
+        },
+      },
+      1,
+    );
+    assert.equal(fromInnerMessage.author, "Deep Researcher");
+    assert.equal(fromInnerMessage.metadata?.senderBotId, "bot-research-0003");
+    assert.equal(fromInnerMessage.metadata?.authorName, "Deep Researcher");
+    assert.equal(fromInnerMessage.metadata?.author, "Deep Researcher");
+
+    // 3. Only `senderBotId` present -> populates `author` from `senderBotId`
+    const senderIdOnly = normalizeTranscriptEntry(
+      {
+        id: "grp-msg-3",
+        seq: 3,
+        kind: "send-message",
+        senderBotId: "bot-worker-09",
+        message: {
+          type: "text",
+          content: "Reply identified by bot id only.",
+        },
+      },
+      2,
+    );
+    assert.equal(senderIdOnly.author, "bot-worker-09");
+    assert.equal(senderIdOnly.metadata?.senderBotId, "bot-worker-09");
+    assert.equal(senderIdOnly.metadata?.authorName, undefined);
+
+    // 4. Permission card in group retains BOTH speaker metadata and machine metadata
+    const groupPerm = normalizeTranscriptEntry(
+      {
+        id: "grp-msg-4",
+        seq: 4,
+        kind: "send-message",
+        senderBotId: "bot-xscout-0002",
+        authorName: "X-Scout",
+        message: {
+          type: "local-tool-permission",
+          ask: {
+            requestId: "perm-grp-1",
+            action: "run_shell",
+            machineLabel: "Lab Mac",
+            machineId: "mach-01",
+            status: "pending",
+          },
+        },
+      },
+      3,
+    );
+    assert.equal(groupPerm.author, "X-Scout");
+    assert.equal(groupPerm.metadata?.senderBotId, "bot-xscout-0002");
+    assert.equal(groupPerm.metadata?.authorName, "X-Scout");
+    assert.equal(groupPerm.metadata?.machineLabel, "Lab Mac");
+    assert.equal(groupPerm.metadata?.machineId, "mach-01");
+
+    // 5. Plain single-bot send-message without speaker fields remains additive-clean
+    const plainSingleBot = normalizeTranscriptEntry(
+      {
+        id: "single-1",
+        seq: 1,
+        kind: "send-message",
+        message: {
+          type: "text",
+          content: "Standard single-bot reply.",
+        },
+      },
+      0,
+    );
+    assert.equal(plainSingleBot.author, undefined);
+    assert.equal(plainSingleBot.metadata, undefined);
+  });
+
+  it("reads and watches native group transcript .kblob with preserved speaker metadata", async () => {
+    const fx = trackFixture();
+    const l0 = createL0Persistence({
+      appSupportDir: fx.appSupportDir,
+      persistenceDir: fx.persistenceDir,
+      dotDir: fx.dotDir,
+    });
+
+    const groupTranscriptKey = `sand.client.slice.account.${fx.encodedAccountSlot}.transcript.replicas.${fx.botIds.group}`;
+    writeKblobFile(fx.persistenceDir, groupTranscriptKey, {
+      schemaVersion: 1,
+      value: {
+        epochHint: 1,
+        persistedAt: fx.nowMs - 5_000,
+        entries: [
+          {
+            id: "grp-1",
+            seq: 1,
+            kind: "message",
+            role: "user",
+            author: "operator",
+            content: "Compare latest AI launches.",
+            timestampMs: fx.nowMs - 5_000,
+          },
+          {
+            id: "grp-2",
+            seq: 2,
+            kind: "send-message",
+            senderBotId: fx.botIds.scout,
+            authorName: "X-Scout",
+            timestampMs: fx.nowMs - 4_000,
+            message: {
+              type: "text",
+              content: "X-Scout findings ready.",
+            },
+          },
+        ],
+      },
+    });
+
+    const history = l0.readTranscript(fx.botIds.group, { limit: 10 });
+    assert.equal(history.botId, fx.botIds.group);
+    assert.equal(history.botName, "Alpha Squad");
+    assert.equal(history.items.length, 2);
+    assert.equal(history.items[1]!.author, "X-Scout");
+    assert.equal(history.items[1]!.metadata?.senderBotId, fx.botIds.scout);
+    assert.equal(history.items[1]!.metadata?.authorName, "X-Scout");
+
+    // Live watchTranscript on native group captures subsequent speaker reply
+    const watchPromise = l0.watchTranscript(fx.botIds.group, {
+      afterSeq: 2,
+      timeoutSeconds: 5,
+      settleMs: 120,
+      safetyIntervalMs: 500,
+    });
+
+    setTimeout(() => {
+      writeKblobFile(fx.persistenceDir, groupTranscriptKey, {
+        schemaVersion: 1,
+        value: {
+          epochHint: 2,
+          persistedAt: Date.now(),
+          entries: [
+            {
+              id: "grp-1",
+              seq: 1,
+              kind: "message",
+              role: "user",
+              author: "operator",
+              content: "Compare latest AI launches.",
+              timestampMs: fx.nowMs - 5_000,
+            },
+            {
+              id: "grp-2",
+              seq: 2,
+              kind: "send-message",
+              senderBotId: fx.botIds.scout,
+              authorName: "X-Scout",
+              timestampMs: fx.nowMs - 4_000,
+              message: {
+                type: "text",
+                content: "X-Scout findings ready.",
+              },
+            },
+            {
+              id: "grp-3",
+              seq: 3,
+              kind: "send-message",
+              timestampMs: Date.now(),
+              message: {
+                type: "text",
+                senderBotId: fx.botIds.researcher,
+                authorName: "Deep Researcher",
+                content: "Deep Researcher synthesis complete.",
+              },
+            },
+          ],
+        },
+      });
+    }, 80);
+
+    const watched = await watchPromise;
+    assert.equal(watched.status, "replied");
+    assert.equal(watched.replies.length, 1);
+    assert.equal(watched.replies[0]!.author, "Deep Researcher");
+    assert.equal(watched.replies[0]!.metadata?.senderBotId, fx.botIds.researcher);
+    assert.equal(watched.replies[0]!.metadata?.authorName, "Deep Researcher");
   });
 });

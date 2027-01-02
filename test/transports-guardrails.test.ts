@@ -59,6 +59,14 @@ import {
   L3XaiSearchTransport,
   parseResponsesXSearchBody,
 } from "../dist/transports/l3-xai-search.js";
+import {
+  extractBotNameFromPlaceholder,
+  findActiveChatHeaderForBot,
+  findComposerNode,
+  LOCALE_SELECTORS,
+  parseAxNodes,
+  verifyComposerTarget,
+} from "../dist/transports/l5-ax-background.js";
 import type { UsageSnapshot } from "../dist/transports/types.js";
 import {
   buildBearerHeaders,
@@ -1697,5 +1705,222 @@ describe("L2ConnectorHub Fenced Leases & 409 Conflicts (l2-connector-hub.ts)", (
       summary: "Acknowledged cancellation cleanly",
     });
     assert.equal(ackStop.status, 200);
+  });
+});
+
+// ===========================================================================
+// 8. L5 Pure-Background AX Native Group Verification & Cross-Bot Safety
+// ===========================================================================
+
+describe("L5AxBackgroundTransport — Native Group Verification & Cross-Bot Safety (l5-ax-background.ts)", () => {
+  it("includes EN and ZH group name field labels in LOCALE_SELECTORS", () => {
+    for (const label of ["Group name", "Group Name", "Chat name"]) {
+      assert.ok(
+        LOCALE_SELECTORS.en.botNameFieldLabels.includes(label),
+        `EN botNameFieldLabels should include "${label}"`,
+      );
+    }
+    for (const label of ["群名称", "群组名称", "群聊名称"]) {
+      assert.ok(
+        LOCALE_SELECTORS["zh-CN"].botNameFieldLabels.includes(label),
+        `ZH botNameFieldLabels should include "${label}"`,
+      );
+    }
+  });
+
+  it("returns null for generic group placeholders while still extracting targeted bot/group names", () => {
+    const genericGroupPlaceholders = [
+      "Message group",
+      "Message group...",
+      "Message the group",
+      "Message everyone",
+      "Message everyone…",
+      "Message all members",
+      "Send a message to the group",
+      "Send a message to the group...",
+      "Send a message to everyone",
+      "Ask everyone anything",
+      "Ask the group anything",
+      "发消息到群聊",
+      "发消息到群聊...",
+      "在群里发消息",
+      "给群聊发消息",
+      "给 群聊 发消息",
+      "给群组发消息",
+      "给所有人发消息",
+      "向群聊提问",
+      "发消息给群聊",
+    ];
+    for (const ph of genericGroupPlaceholders) {
+      assert.equal(
+        extractBotNameFromPlaceholder(ph),
+        null,
+        `Generic placeholder "${ph}" must return null instead of extracting a bogus target`,
+      );
+    }
+
+    // Targeted bot & group placeholders MUST still extract exact names
+    assert.equal(
+      extractBotNameFromPlaceholder("Message X Search Squad"),
+      "X Search Squad",
+    );
+    assert.equal(
+      extractBotNameFromPlaceholder("Message Alpha Group"),
+      "Alpha Group",
+    );
+    assert.equal(
+      extractBotNameFromPlaceholder("Send a message to X推文检索总群"),
+      "X推文检索总群",
+    );
+    assert.equal(
+      extractBotNameFromPlaceholder("给 X推文检索总群 发消息"),
+      "X推文检索总群",
+    );
+    assert.equal(
+      extractBotNameFromPlaceholder("Message X-Scout..."),
+      "X-Scout",
+    );
+  });
+
+  it("verifies native group headers with member counts and group name fields, while failing closed on unrelated bots", () => {
+    // 1. ZH native group with "(4)" member count heading + generic ZH placeholder
+    const zhParenNodes = parseAxNodes({
+      snapshot_id: "snap-zh-1",
+      elements: [
+        { index: 1, role: "AXHeading", title: "X推文检索总群 (4)" },
+        { index: 2, role: "AXTextArea", placeholder: "给群聊发消息", enabled: true },
+      ],
+    });
+    const zhParenCheck = verifyComposerTarget(zhParenNodes, "X推文检索总群");
+    assert.equal(zhParenCheck.verified, true);
+    assert.equal(zhParenCheck.method, "header_and_composer_role");
+    assert.equal(zhParenCheck.composer?.idx, 2);
+    assert.equal(zhParenCheck.matchedHeader?.idx, 1);
+
+    // 2. ZH native group with "· 4 位成员" heading + generic ZH placeholder ("在群里发消息")
+    const zhDotNodes = parseAxNodes({
+      snapshot_id: "snap-zh-2",
+      elements: [
+        { index: 1, role: "AXHeading", title: "X推文检索总群 · 4 位成员" },
+        { index: 2, role: "AXTextArea", placeholder: "在群里发消息", enabled: true },
+      ],
+    });
+    const zhDotCheck = verifyComposerTarget(zhDotNodes, "X推文检索总群");
+    assert.equal(zhDotCheck.verified, true);
+    assert.equal(zhDotCheck.method, "header_and_composer_role");
+
+    // 3. EN native group with "(4)" / "· 4 members" heading + generic EN group placeholders
+    for (const placeholder of [
+      "Message group",
+      "Message everyone",
+      "Send a message to the group",
+    ]) {
+      const enNodes = parseAxNodes({
+        snapshot_id: "snap-en-1",
+        elements: [
+          { index: 1, role: "AXHeading", title: "X Search Squad (4)" },
+          { index: 2, role: "AXTextArea", placeholder, enabled: true },
+        ],
+      });
+      const res = verifyComposerTarget(enNodes, "X Search Squad");
+      assert.equal(res.verified, true, `Should verify with placeholder "${placeholder}"`);
+      assert.equal(res.method, "header_and_composer_role");
+    }
+
+    const enDotNodes = parseAxNodes({
+      snapshot_id: "snap-en-2",
+      elements: [
+        { index: 1, role: "AXHeading", title: "X Search Squad · 4 members" },
+        { index: 2, role: "AXTextArea", placeholder: "Message group", enabled: true },
+      ],
+    });
+    assert.equal(verifyComposerTarget(enDotNodes, "X Search Squad").verified, true);
+
+    // 4. Editable header Group Name AXTextField (EN & ZH) is recognized as header and NOT picked as composer
+    for (const [fieldLabel, groupName, placeholder] of [
+      ["Group name", "X Search Squad", "Message group"],
+      ["Chat name", "X Search Squad", "Message everyone"],
+      ["群名称", "X推文检索总群", "发消息到群聊"],
+      ["群组名称", "X推文检索总群", "给群聊发消息"],
+      ["群聊名称", "X推文检索总群", "在群里发消息"],
+    ] as const) {
+      const fieldNodes = parseAxNodes({
+        snapshot_id: "snap-field",
+        elements: [
+          { index: 1, role: "AXTextField", label: fieldLabel, value: groupName, enabled: true },
+          { index: 2, role: "AXTextArea", placeholder, enabled: true },
+        ],
+      });
+      const composer = findComposerNode(fieldNodes, groupName);
+      assert.equal(composer?.idx, 2, `Must not treat "${fieldLabel}" field as composer`);
+      const header = findActiveChatHeaderForBot(fieldNodes, groupName);
+      assert.equal(header?.idx, 1, `Should find "${fieldLabel}" header field`);
+      const check = verifyComposerTarget(fieldNodes, groupName);
+      assert.equal(check.verified, true);
+      assert.equal(check.method, "header_and_composer_role");
+    }
+
+    // 5. Strict fail-closed cross-bot safety checks!
+    // (a) Unrelated bot name in header -> unverified
+    const unrelatedHeaderNodes = parseAxNodes({
+      snapshot_id: "snap-unsafe-1",
+      elements: [
+        { index: 1, role: "AXHeading", title: "Deep Researcher (4)" },
+        { index: 2, role: "AXTextArea", placeholder: "Message group", enabled: true },
+      ],
+    });
+    const unrelatedCheck = verifyComposerTarget(unrelatedHeaderNodes, "X Search Squad");
+    assert.equal(unrelatedCheck.verified, false);
+    assert.equal(unrelatedCheck.method, "unverified");
+
+    // (b) Prefix-collision & suffix-without-delimiter names MUST fail closed
+    const prefixCollisionNodes = parseAxNodes({
+      snapshot_id: "snap-unsafe-2",
+      elements: [
+        { index: 1, role: "AXHeading", title: "X推文检索总群 (4)" },
+        { index: 2, role: "AXTextArea", placeholder: "给群聊发消息", enabled: true },
+      ],
+    });
+    assert.equal(
+      verifyComposerTarget(prefixCollisionNodes, "X推文检索").verified,
+      false,
+    );
+
+    const suffixVariantNodes = parseAxNodes({
+      snapshot_id: "snap-unsafe-3",
+      elements: [
+        { index: 1, role: "AXHeading", title: "X推文检索总群 备份" },
+        { index: 2, role: "AXTextArea", placeholder: "给群聊发消息", enabled: true },
+      ],
+    });
+    assert.equal(
+      verifyComposerTarget(suffixVariantNodes, "X推文检索总群").verified,
+      false,
+    );
+
+    // (c) Explicit placeholder targeting a DIFFERENT bot/group STILL aborts with mismatch
+    //     even if a matching heading happens to exist in the AX tree!
+    const mismatchNodes = parseAxNodes({
+      snapshot_id: "snap-unsafe-4",
+      elements: [
+        { index: 1, role: "AXHeading", title: "X Search Squad (4)" },
+        { index: 2, role: "AXTextArea", placeholder: "Message Alpha Group", enabled: true },
+      ],
+    });
+    const mismatchCheck = verifyComposerTarget(mismatchNodes, "X Search Squad");
+    assert.equal(mismatchCheck.verified, false);
+    assert.equal(mismatchCheck.method, "mismatch");
+    assert.equal(mismatchCheck.detectedTargetName, "Alpha Group");
+
+    // (d) Generic placeholder with NO matching header -> unverified
+    const noHeaderNodes = parseAxNodes({
+      snapshot_id: "snap-unsafe-5",
+      elements: [
+        { index: 2, role: "AXTextArea", placeholder: "Message everyone", enabled: true },
+      ],
+    });
+    const noHeaderCheck = verifyComposerTarget(noHeaderNodes, "X Search Squad");
+    assert.equal(noHeaderCheck.verified, false);
+    assert.equal(noHeaderCheck.method, "unverified");
   });
 });

@@ -492,7 +492,15 @@ export const LOCALE_SELECTORS: Readonly<Record<"en" | "zh-CN", AxLocaleSelectorP
       { prefix: "Ask ", suffix: " anything" },
       { prefix: "Ask ", suffix: "" },
     ],
-    botNameFieldLabels: ["Bot name", "Bot Name", "Agent name", "Name"],
+    botNameFieldLabels: [
+      "Bot name",
+      "Bot Name",
+      "Agent name",
+      "Group name",
+      "Group Name",
+      "Chat name",
+      "Name",
+    ],
     sendButtonLabels: ["Send", "Send message", "Submit"],
     searchButtonLabels: ["Search", "Search bots", "Find", "Find bot"],
     searchFieldHints: ["Search", "Find", "Filter"],
@@ -530,7 +538,14 @@ export const LOCALE_SELECTORS: Readonly<Record<"en" | "zh-CN", AxLocaleSelectorP
       { prefix: "与 ", suffix: " 对话" },
       { prefix: "与", suffix: "对话" },
     ],
-    botNameFieldLabels: ["Bot 名称", "机器人名称", "名称"],
+    botNameFieldLabels: [
+      "Bot 名称",
+      "机器人名称",
+      "群名称",
+      "群组名称",
+      "群聊名称",
+      "名称",
+    ],
     sendButtonLabels: ["发送", "发送消息", "提交"],
     searchButtonLabels: ["搜索", "搜索 Bot", "查找"],
     searchFieldHints: ["搜索", "查找", "筛选"],
@@ -952,9 +967,11 @@ function matchesAnyLabel(
 }
 
 /**
- * Extracts a targeted bot name from a localized composer placeholder
+ * Extracts a targeted bot or group name from a localized composer placeholder
  * (e.g., `"Message ResearchBot"`, `"Ask X-Scout..."`, `"给 熬鹰资本 发消息"`).
- * Returns `null` when the placeholder is generic (e.g., `"Type a message"` / `"提示词"`).
+ * Returns `null` when the placeholder is generic (e.g., `"Type a message"`,
+ * `"Message group"`, `"Message everyone"`, `"给群聊发消息"`, `"提示词"`) so
+ * callers cleanly fall back to active chat header/field verification.
  */
 export function extractBotNameFromPlaceholder(
   placeholder: string | undefined | null,
@@ -969,13 +986,100 @@ export function extractBotNameFromPlaceholder(
     "a message",
     "type a message",
     "write a message",
+    "send a message",
     "prompt",
     "anything",
     "ask anything",
+    "message group",
+    "message the group",
+    "message this group",
+    "message group chat",
+    "message everyone",
+    "message all",
+    "message members",
+    "message all members",
+    "message chat",
+    "message the chat",
+    "message bots",
+    "message the bots",
+    "send a message to the group",
+    "send a message to group",
+    "send a message to this group",
+    "send a message to everyone",
+    "send a message to all members",
+    "send a message to the chat",
+    "ask the group",
+    "ask group",
+    "ask everyone",
+    "chat with the group",
+    "chat with group",
+    "chat with everyone",
     "提示词",
     "消息",
     "输入消息",
     "发消息",
+    "发消息到群聊",
+    "发消息到群组",
+    "发消息到群里",
+    "在群里发消息",
+    "在群聊发消息",
+    "在群聊中发消息",
+    "在群中发消息",
+    "给群聊发消息",
+    "给群组发消息",
+    "给群发消息",
+    "给本群发消息",
+    "给群里发消息",
+    "给群成员发消息",
+    "给所有人发消息",
+    "给全员发消息",
+    "向群聊提问",
+    "向群组提问",
+    "向所有人提问",
+    "发消息给群聊",
+    "发消息给群组",
+    "发消息给所有人",
+  ]);
+  const genericExtractedTargets = new Set([
+    "group",
+    "the group",
+    "this group",
+    "group chat",
+    "the group chat",
+    "everyone",
+    "all",
+    "all members",
+    "members",
+    "the members",
+    "chat",
+    "the chat",
+    "this chat",
+    "room",
+    "the room",
+    "channel",
+    "the channel",
+    "bots",
+    "the bots",
+    "all bots",
+    "team",
+    "the team",
+    "群",
+    "群聊",
+    "群组",
+    "本群",
+    "当前群",
+    "当前群聊",
+    "这个群",
+    "群里",
+    "群内",
+    "群成员",
+    "所有成员",
+    "全部成员",
+    "所有人",
+    "全员",
+    "大家",
+    "对话",
+    "聊天",
   ]);
   if (genericPlaceholders.has(normalizeText(cleaned))) {
     return null;
@@ -996,7 +1100,13 @@ export function extractBotNameFromPlaceholder(
 
       const extracted = stripTrailingEllipsis(cleaned.slice(start, end));
       if (!extracted) continue;
-      if (genericPlaceholders.has(normalizeText(extracted))) continue;
+      const extractedNorm = normalizeText(extracted);
+      if (
+        genericPlaceholders.has(extractedNorm) ||
+        genericExtractedTargets.has(extractedNorm)
+      ) {
+        return null;
+      }
       return extracted;
     }
   }
@@ -1074,22 +1184,37 @@ export function findComposerNode(
   );
 }
 
-function findActiveChatHeaderForBot(
+function matchesActiveHeaderTitle(
+  rawText: string | undefined,
+  targetNorm: string,
+): boolean {
+  const norm = normalizeText(rawText);
+  if (!norm || !targetNorm) return false;
+  if (norm === targetNorm) return true;
+  if (norm.startsWith(`${targetNorm} (`) || norm.startsWith(`${targetNorm} ·`)) {
+    return true;
+  }
+  return false;
+}
+
+export function findActiveChatHeaderForBot(
   nodes: readonly AxNode[],
   botName: string,
-  locale: AxLocale,
+  locale: AxLocale = "auto",
 ): AxNode | null {
   const targetNorm = normalizeText(botName);
+  if (!targetNorm) return null;
   const packs = getLocalePacks(locale);
 
-  // 1. AXHeading matching exact botName
+  // 1. AXHeading matching exact bot/group name or group header with member count suffix
+  //    (e.g., "X Search Squad (4)" or "X推文检索总群 · 4 位成员").
   const heading = nodes.find((n) => {
     if (n.role !== "AXHeading") return false;
-    return nodeTextBag(n).some((t) => normalizeText(t) === targetNorm);
+    return nodeTextBag(n).some((t) => matchesActiveHeaderTitle(t, targetNorm));
   });
   if (heading) return heading;
 
-  // 2. Editable header Bot Name AXTextField matching exact botName
+  // 2. Editable header Bot/Group Name AXTextField matching exact name or group header suffix
   const botNameField = nodes.find((n) => {
     if (n.role !== "AXTextField") return false;
     const isNameField = packs.some((pack) =>
@@ -1097,8 +1222,8 @@ function findActiveChatHeaderForBot(
     );
     if (!isNameField) return false;
     return (
-      normalizeText(n.value) === targetNorm ||
-      normalizeText(n.title) === targetNorm
+      matchesActiveHeaderTitle(n.value, targetNorm) ||
+      matchesActiveHeaderTitle(n.title, targetNorm)
     );
   });
   if (botNameField) return botNameField;
@@ -2186,6 +2311,11 @@ export class L5AxBackgroundTransport implements TransportAdapter {
           sessionId,
           "create-bot name field",
           options.signal,
+          {
+            pid: win.pid,
+            windowId: win.window_id,
+            query: modalQuery,
+          },
         );
         await this.sleepFn(500, options.signal);
 
@@ -2846,6 +2976,11 @@ export class L5AxBackgroundTransport implements TransportAdapter {
       sessionId,
       "sidebar search input",
       signal,
+      {
+        pid: win.pid,
+        windowId: win.window_id,
+        query: searchFieldQuery,
+      },
     );
     await this.sleepFn(600, signal);
 

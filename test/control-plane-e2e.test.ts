@@ -79,6 +79,7 @@ import {
 } from "../dist/core/config.js";
 import {
   createSanitizedPersistenceFixture,
+  writeKblobFile,
   type SanitizedFixtureOptions,
   type SanitizedPersistenceFixture,
 } from "./fixtures/sanitized-persistence.ts";
@@ -2673,5 +2674,190 @@ describe("Control Plane E2E — baton CLI Exit Codes (0 / 2 / 3 / 124 / 1)", () 
       { env: h.env },
     );
     assert.equal(netErr.code, BATON_EXIT_CODES.ERROR);
+  });
+});
+
+// ===========================================================================
+// Suite 7: Native Group Transcript-Sync Settlement & Virtual Group Isolation
+// ===========================================================================
+
+describe("Control Plane E2E — Native Group transcript-sync Settlement", () => {
+  let h: ControlPlaneHarness;
+
+  before(async () => {
+    h = await createControlPlaneHarness({ enableOpenAiCompat: false });
+    // Register a direct L1 webhook alias for the native group with `attachDropbox: false`
+    // so dispatch returns `deliveryMode: "transcript-sync"` and settles via L0 `watchTranscript`.
+    const webhooksFile = h.env.GROKBOT_WEBHOOKS_FILE!;
+    const existing = h.server.service.router.l1.loadAliases();
+    saveWebhooks(
+      {
+        ...existing,
+        "alpha-squad": {
+          alias: "alpha-squad",
+          url: `${h.webhookMock.baseUrl}/hook/alpha-squad`,
+          token: "crsr_synth_native_group_0004",
+          authMode: "bearer",
+          botId: h.fixture.botIds.group,
+          botName: "Alpha Squad",
+          attachDropbox: false,
+          description: "Synthetic Routine Webhook for native group Alpha Squad",
+        },
+      },
+      { filePath: webhooksFile },
+    );
+  });
+
+  after(async () => {
+    await h.cleanup();
+  });
+
+  it("settles native group transcript-sync runs via L0 watchTranscript with speaker metadata, while virtual groups stay unchanged", async () => {
+    const groupTranscriptKey = `sand.client.slice.account.${h.fixture.encodedAccountSlot}.transcript.replicas.${h.fixture.botIds.group}`;
+    // Seed baseline seq=1 before dispatching
+    writeKblobFile(h.fixture.persistenceDir, groupTranscriptKey, {
+      schemaVersion: 1,
+      value: {
+        epochHint: 1,
+        persistedAt: Date.now() - 2_000,
+        entries: [
+          {
+            id: "grp-seed-1",
+            seq: 1,
+            kind: "message",
+            role: "user",
+            author: "operator",
+            content: "Initial group greeting.",
+            timestampMs: Date.now() - 2_000,
+          },
+        ],
+      },
+    });
+
+    // Hold webhook HTTP response at 200 accepted (no callback/dropbox) so transcript-sync must settle it
+    const sendRes = await jsonRequest(
+      `${h.baseUrl}/v1/groups/${h.fixture.botIds.group}/messages`,
+      {
+        method: "POST",
+        token: h.fullToken,
+        body: {
+          text: "[HOLD] Summarize native group thread via transcript-sync",
+          waitSeconds: 0,
+        },
+      },
+    );
+    assert.equal(sendRes.status, 202);
+    const created = sendRes.json as {
+      runId: string;
+      status: string;
+      target: { kind: string; id: string };
+      deliveryMode: string;
+    };
+    assert.equal(created.target.kind, "group");
+    assert.equal(created.target.id, h.fixture.botIds.group);
+    assert.equal(created.status, "running");
+    assert.equal(created.deliveryMode, "transcript-sync");
+
+    // Simulate Grok Bot writing a native group speaker reply into local L0 persistence
+    setTimeout(() => {
+      writeKblobFile(h.fixture.persistenceDir, groupTranscriptKey, {
+        schemaVersion: 1,
+        value: {
+          epochHint: 2,
+          persistedAt: Date.now(),
+          entries: [
+            {
+              id: "grp-seed-1",
+              seq: 1,
+              kind: "message",
+              role: "user",
+              author: "operator",
+              content: "Initial group greeting.",
+              timestampMs: Date.now() - 2_000,
+            },
+            {
+              id: "grp-reply-2",
+              seq: 2,
+              kind: "send-message",
+              senderBotId: h.fixture.botIds.scout,
+              authorName: "X-Scout",
+              timestampMs: Date.now(),
+              message: {
+                type: "text",
+                content: "NATIVE_GROUP_TRANSCRIPT_SETTLED: Alpha Squad reply ready.",
+              },
+            },
+          ],
+        },
+      });
+    }, 100);
+
+    // Wait for background L0 transcript watcher to settle the native group run
+    let settledRun: {
+      status: string;
+      output?: {
+        text: string;
+        messages: Array<{ botId: string; name: string; text: string }>;
+      };
+    } | null = null;
+    await waitForCondition(async () => {
+      const poll = await jsonRequest(`${h.baseUrl}/v1/runs/${created.runId}`, {
+        token: h.fullToken,
+      });
+      if (poll.status === 200 && poll.json && !Array.isArray(poll.json)) {
+        const view = poll.json as {
+          status: string;
+          output?: {
+            text: string;
+            messages: Array<{ botId: string; name: string; text: string }>;
+          };
+        };
+        if (view.status === "completed") {
+          settledRun = view;
+          return true;
+        }
+      }
+      return false;
+    }, 8_000);
+
+    assert.ok(settledRun);
+    assert.match(settledRun!.output!.text, /NATIVE_GROUP_TRANSCRIPT_SETTLED/);
+    assert.equal(settledRun!.output!.messages.length, 1);
+    assert.equal(settledRun!.output!.messages[0]!.botId, h.fixture.botIds.scout);
+    assert.equal(settledRun!.output!.messages[0]!.name, "X-Scout");
+
+    // Verify virtual group fanout dispatch still executes unchanged via group_orchestrator
+    const vCreate = await jsonRequest(`${h.baseUrl}/v1/groups`, {
+      method: "POST",
+      token: h.fullToken,
+      body: {
+        name: "Virtual Sync Check",
+        mode: "fanout",
+        members: [
+          { id: h.fixture.botIds.scout, name: "X-Scout" },
+          { id: h.fixture.botIds.researcher, name: "Deep Researcher" },
+        ],
+      },
+    });
+    assert.equal(vCreate.status, 201);
+    const vGroupId = (vCreate.json as { group: { id: string } }).group.id;
+
+    const vSend = await jsonRequest(`${h.baseUrl}/v1/groups/${vGroupId}/messages`, {
+      method: "POST",
+      token: h.fullToken,
+      body: { text: "[DROPBOX_LONG] Virtual fanout sanity check", waitSeconds: 5 },
+    });
+    assert.ok(vSend.status === 200 || vSend.status === 202);
+    const vRun = vSend.json as {
+      status: string;
+      output?: { messages: Array<{ botId: string; name: string; text: string }> };
+    };
+    assert.equal(vRun.status, "completed");
+    assert.equal(vRun.output?.messages.length, 2);
+
+    await jsonRequest(`${h.baseUrl}/v1/groups/${vGroupId}`, {
+      method: "DELETE",
+      token: h.fullToken,
+    });
   });
 });

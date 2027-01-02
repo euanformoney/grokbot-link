@@ -378,6 +378,10 @@ function asString(v: unknown): string | undefined {
   return typeof v === "string" ? v : undefined;
 }
 
+function nonEmptyString(v: unknown): string | undefined {
+  return typeof v === "string" && v.trim().length > 0 ? v : undefined;
+}
+
 function asNumber(v: unknown): number | undefined {
   return typeof v === "number" && Number.isFinite(v) ? v : undefined;
 }
@@ -473,7 +477,7 @@ function buildDeepLink(botId: string, requestId?: string): string {
   return base;
 }
 
-function normalizeTranscriptEntry(
+export function normalizeTranscriptEntry(
   rawEntry: unknown,
   fallbackIndex: number,
 ): TranscriptEntry {
@@ -515,6 +519,41 @@ function normalizeTranscriptEntry(
     const msg = asRecord(entry.message) ?? {};
     const msgType = asString(msg.type) ?? "text";
 
+    // Preserve additive group speaker metadata (`author`, `senderBotId`, `authorName`)
+    // from either the outer entry or inner `entry.message`, and populate `author` if missing.
+    const rawAuthorObj = asRecord(entry.author) ?? asRecord(msg.author);
+    const authorField =
+      nonEmptyString(entry.author) ?? nonEmptyString(msg.author);
+    const senderBotId =
+      nonEmptyString(entry.senderBotId) ??
+      nonEmptyString(msg.senderBotId) ??
+      nonEmptyString(rawAuthorObj?.id) ??
+      nonEmptyString(rawAuthorObj?.agentId);
+    const authorName =
+      nonEmptyString(entry.authorName) ??
+      nonEmptyString(msg.authorName) ??
+      nonEmptyString(rawAuthorObj?.name) ??
+      nonEmptyString(rawAuthorObj?.title);
+
+    const resolvedAuthor =
+      authorField ??
+      authorName ??
+      senderBotId ??
+      fromAgentInfo.name ??
+      fromAgentInfo.id ??
+      undefined;
+
+    const sendMeta: Record<string, unknown> = { ...(base.metadata ?? {}) };
+    if (senderBotId) sendMeta.senderBotId = senderBotId;
+    if (authorName) sendMeta.authorName = authorName;
+    if (authorField) sendMeta.author = authorField;
+
+    const sendBase: TranscriptEntry = {
+      ...base,
+      ...(resolvedAuthor ? { author: resolvedAuthor } : {}),
+      ...(Object.keys(sendMeta).length > 0 ? { metadata: sendMeta } : {}),
+    };
+
     if (msgType === "text") {
       const text = asString(msg.content) ?? asString(msg.text) ?? "";
       const attachments: TranscriptAttachment[] = [];
@@ -539,7 +578,7 @@ function normalizeTranscriptEntry(
         }
       }
       return {
-        ...base,
+        ...sendBase,
         role: "assistant",
         messageType: "text",
         text,
@@ -564,7 +603,7 @@ function normalizeTranscriptEntry(
       const optSuffix =
         options && options.length > 0 ? ` [${options.join(" | ")}]` : "";
       return {
-        ...base,
+        ...sendBase,
         role: "assistant",
         messageType: "widget",
         text: `[widget] ${question}${optSuffix}`.trim(),
@@ -600,13 +639,13 @@ function normalizeTranscriptEntry(
         summary,
       };
       return {
-        ...base,
+        ...sendBase,
         role: "assistant",
         messageType: msgType,
         text: `[${msgType}] ${summary}`.trim(),
         permission,
         metadata: {
-          ...(base.metadata ?? {}),
+          ...(sendBase.metadata ?? {}),
           ...(asString(ask.machineLabel) ? { machineLabel: ask.machineLabel } : {}),
           ...(asString(ask.machineId) ? { machineId: ask.machineId } : {}),
         },
@@ -635,7 +674,7 @@ function normalizeTranscriptEntry(
         ...(asNumber(msg.height) !== undefined ? { height: asNumber(msg.height) } : {}),
       };
       return {
-        ...base,
+        ...sendBase,
         role: "assistant",
         messageType: "attachment",
         text: `[attachment] ${fileName ?? filePath ?? ""}`.trim(),
@@ -651,7 +690,7 @@ function normalizeTranscriptEntry(
         output: msg.output ?? msg.result,
       };
       return {
-        ...base,
+        ...sendBase,
         role: "tool",
         messageType: msgType,
         text: `[${msgType}] ${toolCall.name}`,
@@ -660,7 +699,7 @@ function normalizeTranscriptEntry(
     }
 
     return {
-      ...base,
+      ...sendBase,
       role: "assistant",
       messageType: msgType,
       text: asString(msg.content) ?? asString(msg.text) ?? JSON.stringify(msg),
@@ -669,12 +708,26 @@ function normalizeTranscriptEntry(
 
   if (kind === "message") {
     const role = asString(entry.role) ?? (entry.author ? "user" : "assistant");
-    const author = asString(entry.author);
+    const rawAuthorObj = asRecord(entry.author);
+    const authorField = nonEmptyString(entry.author);
+    const senderBotId =
+      nonEmptyString(entry.senderBotId) ??
+      nonEmptyString(rawAuthorObj?.id) ??
+      nonEmptyString(rawAuthorObj?.agentId);
+    const authorName =
+      nonEmptyString(entry.authorName) ??
+      nonEmptyString(rawAuthorObj?.name) ??
+      nonEmptyString(rawAuthorObj?.title);
+    const author = authorField ?? authorName ?? senderBotId;
+    const msgMeta: Record<string, unknown> = { ...(base.metadata ?? {}) };
+    if (senderBotId) msgMeta.senderBotId = senderBotId;
+    if (authorName) msgMeta.authorName = authorName;
     const text = asString(entry.content) ?? asString(entry.text) ?? "";
     return {
       ...base,
       role,
       ...(author ? { author } : {}),
+      ...(Object.keys(msgMeta).length > 0 ? { metadata: msgMeta } : {}),
       messageType: "text",
       text,
       isStreaming: Boolean(entry.isStreaming),

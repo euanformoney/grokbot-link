@@ -1701,7 +1701,14 @@ export class GrokbotLinkService {
       return;
     }
 
-    if (deliveryMode === "transcript-sync" && run.target.kind === "bot") {
+    const isNativeGroupTarget =
+      run.target.kind === "group" &&
+      (run.inputMeta?.groupKind === "native" || run.mode === "native");
+
+    if (
+      deliveryMode === "transcript-sync" &&
+      (run.target.kind === "bot" || isNativeGroupTarget)
+    ) {
       void (async () => {
         try {
           const watched = await this.router.l0.watchTranscript(run.target.id, {
@@ -1713,9 +1720,33 @@ export class GrokbotLinkService {
           if (controller.signal.aborted) return;
           if (watched.status === "replied") {
             const combined = watched.replies.map((r) => r.text).join("\n\n");
+            const groupMessages: RunOutputMessage[] | undefined =
+              isNativeGroupTarget && watched.replies.length > 0
+                ? watched.replies.map((r) => {
+                    const senderBotId =
+                      typeof r.metadata?.senderBotId === "string" &&
+                      r.metadata.senderBotId.trim()
+                        ? r.metadata.senderBotId
+                        : (r.fromAgent ?? run.target.id);
+                    const speakerName =
+                      typeof r.metadata?.authorName === "string" &&
+                      r.metadata.authorName.trim()
+                        ? r.metadata.authorName
+                        : (r.author ?? run.target.name);
+                    return {
+                      botId: senderBotId,
+                      name: speakerName,
+                      text: quarantineUntrustedText(r.text, {
+                        source: "bot_reply_transcript",
+                      }).cleanedText,
+                      time: r.timestampMs ?? Date.now(),
+                    };
+                  })
+                : undefined;
             await this.settleRunCompleted(run.runId, {
               rawText: combined,
               source: "bot_reply_transcript",
+              ...(groupMessages ? { messages: groupMessages } : {}),
               transport: dispatchResult.transport,
               deliveryMode: "transcript-sync",
               remoteRunUuid: dispatchResult.remoteRunUuid,
@@ -4445,7 +4476,10 @@ export class GrokbotLinkService {
         }
 
         // 2. Check L0 transcript for assistant replies newer than run.createdAt
-        if (run.target.kind === "bot") {
+        const isNativeGroupRun =
+          run.target.kind === "group" &&
+          (run.inputMeta?.groupKind === "native" || run.mode === "native");
+        if (run.target.kind === "bot" || isNativeGroupRun) {
           try {
             const createdMs = Date.parse(run.createdAt);
             const snap = this.router.l0.readTranscript(run.target.id, {
@@ -4464,20 +4498,42 @@ export class GrokbotLinkService {
               const q = quarantineUntrustedText(combined, {
                 source: "crash_recovery_transcript",
               });
-              return {
-                status: "completed",
-                output: {
-                  text: q.wrappedText,
-                  truncated: false,
-                  fullFileRef: null,
-                  messages: [
+              const messages: RunOutputMessage[] = isNativeGroupRun
+                ? newerReplies.map((r) => {
+                    const senderBotId =
+                      typeof r.metadata?.senderBotId === "string" &&
+                      r.metadata.senderBotId.trim()
+                        ? r.metadata.senderBotId
+                        : (r.fromAgent ?? run.target.id);
+                    const speakerName =
+                      typeof r.metadata?.authorName === "string" &&
+                      r.metadata.authorName.trim()
+                        ? r.metadata.authorName
+                        : (r.author ?? run.target.name);
+                    return {
+                      botId: senderBotId,
+                      name: speakerName,
+                      text: quarantineUntrustedText(r.text, {
+                        source: "crash_recovery_transcript",
+                      }).cleanedText,
+                      time: r.timestampMs ?? Date.now(),
+                    };
+                  })
+                : [
                     {
                       botId: run.target.id,
                       name: run.target.name,
                       text: q.cleanedText,
                       time: Date.now(),
                     },
-                  ],
+                  ];
+              return {
+                status: "completed",
+                output: {
+                  text: q.wrappedText,
+                  truncated: false,
+                  fullFileRef: null,
+                  messages,
                   deliverables: [],
                   quarantineNonce: q.nonce,
                   securityFlags: q.securityFlags,
